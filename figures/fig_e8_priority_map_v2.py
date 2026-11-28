@@ -1,8 +1,4 @@
-"""E8 v2: 核查优先级地图. (a) 变化核查优先级 P; (b) 分歧调查优先级 Q; (c) P / Q 前 5% 叠加. 规范见 mapstyle_v2.
-- 三个面板显示范围一致 = 四省全范围 (含海南), 边界样式统一 (省界深灰), 均有比例尺/指北针/经纬网.
-- P、Q 为 0–1 无量纲指数, (a)(b) 共用一条感知均匀色带 (viridis_r), 双线性重投影至 Albers 1 km.
-- top5% 在原 1 km 经纬度网格的共同有效格上计算 (与 v1 一致), 叠加类别最近邻重投影.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Render both field-verification priority maps and their top-5% overlap."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -53,9 +49,9 @@ ovd[~m4] = 0
 
 CM = mcolors.LinearSegmentedColormap.from_list("magma_r_t", plt.get_cmap("magma_r")(np.linspace(0.03, 0.80, 256)))
 CM.set_bad(alpha=0)
-NORM = mcolors.PowerNorm(gamma=0.5, vmin=0, vmax=1)   # P 高度右偏 (中位数 0, P90=0.09): 平方根拉伸, 色带注明
+NORM = mcolors.PowerNorm(gamma=0.5, vmin=0, vmax=1)   # P height right (medium 0, P90 = 0.09): square root stretching, as indicated in the colour belt
 COL = ["#E8E8E8", M.OKABE["vermillion"], M.OKABE["blue"], M.OKABE["yellow"]]
-LAB = ["其余有效格", "仅 P 前 5%", "仅 Q 前 5%", "P、Q 均前 5%"]
+LAB = ['Other valid cells', 'P only', 'Q only', 'Both P and Q']
 ocmap = mcolors.ListedColormap(COL); onorm = mcolors.BoundaryNorm(np.arange(0.5, 5.5), 4)
 
 W = M.FULL_W_CM; L = 0.95; G = 0.62; R = 0.15
@@ -64,7 +60,7 @@ BOT = 2.6
 H = BOT + ah + 0.5
 fig = M.new_fig(W, H)
 axs = [M.add_ax_cm(fig, L + k * (aw + G), BOT, aw, ah) for k in range(3)]
-titles = ["(a) 变化核查优先级 P", "(b) 分歧调查优先级 Q", f"(c) P、Q 前 5% 叠加（IoU={iou:.3f}）"]
+titles = ['(a) Change verification (P)', '(b) Disagreement investigation (Q)', f"(c) Top 5% for P and Q (IoU={iou:.3f})"]
 for k, ax in enumerate(axs):
     M.base_map(ax, ext)
     if k == 0:
@@ -82,10 +78,10 @@ for k, ax in enumerate(axs):
     M.panel_label(ax, titles[k], fs=M.FS_BODY)
 
 M.add_cbar(fig, [(L + 0.3) / W, 1.45 / H, (2 * aw + G - 0.6) / W, 0.25 / H], im,
-           "优先级指数（无量纲，0–1；刻度为原始值，色彩按平方根拉伸；(a)(b) 共用）", ticks=[0, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0],  # tick labels are raw index values (square-root display stretch)
+           'Priority (0–1, shared square-root color scale; labels show original values)', ticks=[0, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0],  # tick labels are raw index values (square-root display stretch)
            ticklabels=["0", "0.05", "0.1", "0.2", "0.4", "0.6", "0.8", "1"])
 fig.legend(handles=M.legend_patches(list(zip(LAB, COL))), loc="lower left",
            bbox_to_anchor=((L + 2 * (aw + G)) / W, 0.55 / H), ncol=2, columnspacing=0.6, frameon=False, handlelength=1.2,
            labelspacing=0.25, fontsize=M.FS_BODY)
-M.data_note(fig, f"数据：E8 优先级网格（2020 年，1 km，共同有效格 n={int(common.sum()):,}）", y_cm=0.12)
+M.data_note(fig, f"Data: E8 priority grids (2020, 1 km, n={int(common.sum()):,} shared valid cells).", y_cm=0.12)
 M.save(fig, "e8_priority_map")

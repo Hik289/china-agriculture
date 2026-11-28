@@ -1,12 +1,4 @@
-"""预计算: 把每个 product/year 栅格转成紧凑 mask npy (cropland + valid), 供工具快速 memmap 加载.
-消除评测时反复读 60-90MB deflate BIGTIFF 的 ~26s 冷读开销.
-同时预存 province/county label 栅格 (native grid per product CRS).
-产出 $GCD_DATA_DIR/fast/ 下:
-  {prod}_{year}_crop.npy (uint8 0/1 cropland)  +  _valid.npy (uint8 0/1 valid)
-  {prod}_meta.json (transform/crs/HW/area-helper)
-  {prod}_provlabel.npy (int8 1-4 province, name-explicit)
-  CLCD_{year}_class.npy (uint8 1-9 class, 仅CLCD, 转移矩阵用)
-"""
+"""Pack each product-year cropland mask and valid-data mask for fast loading."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)

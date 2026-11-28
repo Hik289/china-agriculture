@@ -1,5 +1,4 @@
-"""E3: 破碎度地图. 1km网格斑块密度(CACD-v1 2020, 基于250m重采样连通域计算后聚合到1km, 计算效率考虑)
-+ 一处典型丘陵区域(江西)30m局部细节放大图."""
+"""Map cropland patch density from resampled 2020 revised CACD data."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -80,15 +79,15 @@ im = ax1.imshow(density_masked, extent=extent, origin='upper', cmap='YlGnBu', vm
                  interpolation='nearest')
 prov.boundary.plot(ax=ax1, color='#222222', linewidth=0.9)
 ax1.set_xticks([]); ax1.set_yticks([])
-cbar = fig.colorbar(im, ax=ax1, shrink=0.7, pad=0.02, label="斑块数量 (每~1km网格)")
+cbar = fig.colorbar(im, ax=ax1, shrink=0.7, pad=0.02, label='Patches per approximately 1 km grid cell')
 add_north_arrow(ax1, location=(0.92, 0.90))
 add_scalebar(ax1, length_km=150, location=(0.05, 0.05))
-data_year_note(ax1, "CACD-v1 2020; CCL基于240m重采样(计算效率考虑)后聚合至1km网格")
+data_year_note(ax1, 'CACD-v1 2020. Components from a 240 m grid, aggregated to 1 km.')
 basemap_note(ax1, location=(0.02, 0.95))
-ax1.set_title("(a) 耕地斑块密度 (1km网格)", fontsize=10.5)
+ax1.set_title('(a) Cropland patch density (1 km)', fontsize=10.5)
 
 # ---------------- (b) zoomed 30m local detail: Jiangxi hilly area ----------------
-jx_window_lonlat = (115.0, 116.0, 26.5, 27.5)  # 丘陵地区 (Jiangxi, approximate)
+jx_window_lonlat = (115.0, 116.0, 26.5, 27.5)  # Hill region (Jiangxi, approximate)
 with rasterio.open(FP) as s:
     win = rasterio.windows.from_bounds(jx_window_lonlat[0], jx_window_lonlat[2],
                                         jx_window_lonlat[1], jx_window_lonlat[3], s.transform)
@@ -103,12 +102,12 @@ ax2.imshow(disp, extent=ext2, origin='upper', cmap=cmap2, norm=norm2, interpolat
 ax2.set_xticks([]); ax2.set_yticks([])
 add_scalebar(ax2, length_km=20, location=(0.05, 0.05))
 add_north_arrow(ax2, location=(0.90, 0.88), size=0.07)
-ax2.set_title("(b) 江西丘陵区局部细节 (30m原始分辨率)", fontsize=10.5)
-legend_elems = [plt.Rectangle((0,0),1,1, color='#2E7D32', label='耕地'),
-                plt.Rectangle((0,0),1,1, color='#EDEDED', label='非耕地')]
+ax2.set_title("(b) Detail of Jiangxi's hills (native 30 m)", fontsize=10.5)
+legend_elems = [plt.Rectangle((0,0),1,1, color='#2E7D32', label='Cropland'),
+                plt.Rectangle((0,0),1,1, color='#EDEDED', label='Non-cropland')]
 ax2.legend(handles=legend_elems, loc='lower right', fontsize=8, frameon=True, framealpha=0.9)
 
-fig.suptitle("耕地破碎度: 省域格局(1km) 与 丘陵区局部细节(30m)", fontsize=12, y=1.0)
+fig.suptitle('Cropland fragmentation: provincial overview and local detail', fontsize=12, y=1.0)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_fragmentation_map")
 plt.close(fig)

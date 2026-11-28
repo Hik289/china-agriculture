@@ -1,4 +1,4 @@
-"""E2 Fig1: 年度趋势折线图 (四省分面, 三产品)."""
+"""Plot cropland area over time for the three products and four provinces."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -18,12 +18,12 @@ pa = E["E2"]["province_area"]
 clcd21 = E["E2"]["clcd2021"]
 
 PROV_ORDER = ["Hainan", "Guangdong", "Jiangxi", "Guangxi"]
-PROV_ZH = {"Hainan":"海南", "Guangdong":"广东", "Jiangxi":"江西", "Guangxi":"广西"}
+PROV_ZH = {"Hainan":'Hainan', "Guangdong":'Guangdong', "Jiangxi":'Jiangxi', "Guangxi":'Guangxi'}
 PROD_ORDER = ["CACDv1", "CACDorig", "CLCD"]
-PROD_ZH = {"CACDv1":"CACD-v1", "CACDorig":"CACD原版", "CLCD":"CLCD"}
+PROD_ZH = {"CACDv1":"CACD-v1", "CACDorig":'Original CACD', "CLCD":"CLCD"}
 YEARS = [1990, 2000, 2010, 2020, 2021]
 
-# 等间距分类坐标 (而非真实日历比例), 避免 2020/2021 刻度拥挤; 轴上以标签注明实际年份
+# Equivalence classification coordinates (rather than true calendar ratios), avoiding 2020/2011 tic congestion; labeling the actual year on the axis
 XPOS = {1990: 0, 2000: 1, 2010: 2, 2020: 3, 2021: 3.6}
 fig, axes = plt.subplots(2, 2, figsize=(7.4, 5.6), sharex=False)
 for ax, prov in zip(axes.flat, PROV_ORDER):
@@ -44,10 +44,10 @@ for ax, prov in zip(axes.flat, PROV_ORDER):
     ax.set_xticks([0, 1, 2, 3, 3.6])
     ax.set_xticklabels(["1990", "2000", "2010", "2020", "2021"], fontsize=8.5)
     ax.set_xlim(-0.3, 3.9)
-    ax.set_ylabel("耕地面积 (km²)")
+    ax.set_ylabel('Cropland area (km²)')
 axes[0,0].legend(loc='upper right', fontsize=8, frameon=True, framealpha=0.92,
                   bbox_to_anchor=(1.0, 0.82))
-fig.supxlabel("年份", fontsize=10)
+fig.supxlabel('Year', fontsize=10)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e2_annual_trend")
 plt.close(fig)

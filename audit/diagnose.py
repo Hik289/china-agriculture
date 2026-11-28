@@ -1,10 +1,8 @@
-"""E4 诊断方法: 给定计算链 + 最终结果, 判断是否异常 + 定位错误源节点.
-4 方法 (实验设计 E4):
-  generic_reflection    一般反思(无 grounding, 仅凭结果看起来对不对)
-  independent_recompute 独立重算(用真实工具重算关键节点, 比对)
-  diagnosis_no_upstream 有诊断但不做逆向上游搜索(只看末端节点)
-  geospatial_agent      完整: 诊断 + 沿依赖逆向定位 + 独立重算验证
-输出 {is_anomaly: bool, error_source_node_id: str|None}
+"""Compare four methods for detecting and locating errors in a spatial computation chain.
+
+The methods use general reflection, independent recomputation, diagnosis without
+upstream search, and grounded diagnosis with upstream search. Each returns an
+anomaly flag and the source node ID, if identified.
 """
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
@@ -29,8 +27,8 @@ ANS_RE = re.compile(r'DIAG:\s*(\{.*\})', re.S)
 def _parse(txt):
     m=ANS_RE.search(txt)
     if not m: 
-        # 宽松兜底: 找 is_anomaly / node id
-        ia = ("anomal" in txt.lower() and "not" not in txt.lower()[:txt.lower().find("anomal")]) or "异常" in txt
+        # Fall back to the text anomaly flag and any recognized node ID.
+        ia = ("anomal" in txt.lower() and "not" not in txt.lower()[:txt.lower().find("anomal")]) or "\u5f02\u5e38" in txt
         nid=None
         for n in NODE_IDS:
             if n in txt: nid=n; break
@@ -44,12 +42,12 @@ def _parse(txt):
     try: return json.loads(s[:end])
     except: return {"is_anomaly":None,"error_source_node_id":None}
 
-SYS_DIAG = """你是地理空间计算诊断器。给你一条多步计算链(每个节点含 op/params/inputs/output/note)和最终结果。
-判断该计算链是否存在计算错误(异常), 若有, 定位到最可能是错误来源的那个节点 id。
-错误类型可能是: 空间参考/单位错, 栅格对齐错(原点偏移→虚假变化), 时间范围错(错年份), 类别含义错(不可比类混入),
-有效观测范围错(未求两期交集), 数值一致性错(像元计数替代逐纬度积分), 空间聚合错(分母/单位错), 结果解释错(过度确定/忽略产品分歧)。
-节点 id: n1_load_t0, n2_load_t1, n3_valid, n4_change, n5_aggregate, n6_loss_rate。
-输出一行: DIAG: {"is_anomaly": true/false, "error_source_node_id": "<节点id或null>", "reason": "<简述>"}"""
+SYS_DIAG = """\u4f60\u662f\u5730\u7406\u7a7a\u95f4\u8ba1\u7b97\u8bca\u65ad\u5668\u3002\u7ed9\u4f60\u4e00\u6761\u591a\u6b65\u8ba1\u7b97\u94fe(\u6bcf\u4e2a\u8282\u70b9\u542b op/params/inputs/output/note)\u548c\u6700\u7ec8\u7ed3\u679c\u3002
+\u5224\u65ad\u8be5\u8ba1\u7b97\u94fe\u662f\u5426\u5b58\u5728\u8ba1\u7b97\u9519\u8bef(\u5f02\u5e38), \u82e5\u6709, \u5b9a\u4f4d\u5230\u6700\u53ef\u80fd\u662f\u9519\u8bef\u6765\u6e90\u7684\u90a3\u4e2a\u8282\u70b9 id\u3002
+\u9519\u8bef\u7c7b\u578b\u53ef\u80fd\u662f: \u7a7a\u95f4\u53c2\u8003/\u5355\u4f4d\u9519, \u6805\u683c\u5bf9\u9f50\u9519(\u539f\u70b9\u504f\u79fb\u2192\u865a\u5047\u53d8\u5316), \u65f6\u95f4\u8303\u56f4\u9519(\u9519\u5e74\u4efd), \u7c7b\u522b\u542b\u4e49\u9519(\u4e0d\u53ef\u6bd4\u7c7b\u6df7\u5165),
+\u6709\u6548\u89c2\u6d4b\u8303\u56f4\u9519(\u672a\u6c42\u4e24\u671f\u4ea4\u96c6), \u6570\u503c\u4e00\u81f4\u6027\u9519(\u50cf\u5143\u8ba1\u6570\u66ff\u4ee3\u9010\u7eac\u5ea6\u79ef\u5206), \u7a7a\u95f4\u805a\u5408\u9519(\u5206\u6bcd/\u5355\u4f4d\u9519), \u7ed3\u679c\u89e3\u91ca\u9519(\u8fc7\u5ea6\u786e\u5b9a/\u5ffd\u7565\u4ea7\u54c1\u5206\u6b67)\u3002
+\u8282\u70b9 id: n1_load_t0, n2_load_t1, n3_valid, n4_change, n5_aggregate, n6_loss_rate\u3002
+\u8f93\u51fa\u4e00\u884c: DIAG: {"is_anomaly": true/false, "error_source_node_id": "<\u8282\u70b9id\u6216null>", "reason": "<\u7b80\u8ff0>"}"""
 
 def _llm(messages, system, model, backend):
     return LC.chat(messages, backend=backend, model=model, system=system, max_tokens=800)
@@ -70,69 +68,66 @@ class DiagAgent(object):
 
 class GenericReflection(DiagAgent):
     def _run(self, case):
-        # 无 grounding: 只给链 + 结果, 让它凭合理性判断, 不允许调用工具重算
-        p=(f"计算链:\n{_chain_text(case)}\n\n最终结果: {json.dumps(case['final_result'],ensure_ascii=False)}\n"
-           f"请仅凭一般合理性反思该结果是否正确、哪一步可能错(不要重算, 凭经验判断)。")
+        # The reflection baseline sees the chain and its reported result.
+        p=(f"\u8ba1\u7b97\u94fe:\n{_chain_text(case)}\n\n\u6700\u7ec8\u7ed3\u679c: {json.dumps(case['final_result'],ensure_ascii=False)}\n"
+           f"\u8bf7\u4ec5\u51ed\u4e00\u822c\u5408\u7406\u6027\u53cd\u601d\u8be5\u7ed3\u679c\u662f\u5426\u6b63\u786e\u3001\u54ea\u4e00\u6b65\u53ef\u80fd\u9519(\u4e0d\u8981\u91cd\u7b97, \u51ed\u7ecf\u9a8c\u5224\u65ad)\u3002")
         r=_llm([{"role":"user","content":p}], SYS_DIAG, self.model, self.backend)
         return _parse(r["text"])
 
 class DiagnosisNoUpstream(DiagAgent):
     def _run(self, case):
-        # 有诊断能力但只看末端节点(不逆向上游)
-        p=(f"计算链:\n{_chain_text(case)}\n\n最终结果: {json.dumps(case['final_result'],ensure_ascii=False)}\n"
-           f"请判断结果是否异常。若异常, 只检查最终输出节点(n6_loss_rate)本身是否合理, 不要向上游追溯。")
+        # This baseline can diagnose only the final node.
+        p=(f"\u8ba1\u7b97\u94fe:\n{_chain_text(case)}\n\n\u6700\u7ec8\u7ed3\u679c: {json.dumps(case['final_result'],ensure_ascii=False)}\n"
+           f"\u8bf7\u5224\u65ad\u7ed3\u679c\u662f\u5426\u5f02\u5e38\u3002\u82e5\u5f02\u5e38, \u53ea\u68c0\u67e5\u6700\u7ec8\u8f93\u51fa\u8282\u70b9(n6_loss_rate)\u672c\u8eab\u662f\u5426\u5408\u7406, \u4e0d\u8981\u5411\u4e0a\u6e38\u8ffd\u6eaf\u3002")
         r=_llm([{"role":"user","content":p}], SYS_DIAG, self.model, self.backend)
         d=_parse(r["text"])
-        # 限制: 强制定位到末端(模拟无上游搜索)
+        # Assign detected anomalies to the final node in this ablation.
         if d.get("is_anomaly") and d.get("error_source_node_id") not in (None,"n6_loss_rate"):
             d["error_source_node_id"]="n6_loss_rate"
         return d
 
-TOL=0.05  # grounded 一致性容差: 节点output与独立工具重算相对误差>5% 才算冲突
+TOL=0.05  # Grouped Consistency: node output versus independent tool recalculating error > 5%
 
 def _grounded_node_checks(case, gt):
-    """用真实工具重算逐节点核对, 返回 (anomaly_grounded, conflict_nodes, interp_flag).
-    anomaly 严格由工具证据判定(数值冲突 OR 解释层标记), 不让 LLM 凭空判。"""
+    """Identify numeric conflicts and interpretation errors using independent evidence."""
     cur=case["final_result"].get("loss_rate_pct")
     gl=case["final_result"].get("gross_loss_km2")
     conflicts=[]
-    # n4_change: gross_loss vs 重算
+    # Compare estimated gross loss with the independent result.
     if gl is not None and gt.get("gross_loss_km2") is not None:
         if abs(gl-gt["gross_loss_km2"])/max(abs(gt["gross_loss_km2"]),1)>TOL:
             conflicts.append("n4_change")
-    # n5_aggregate: base_area vs 重算
+    # n5_aggregate: base_area vs recalculation
     for n in case["chain"]:
         if n["id"]=="n5_aggregate" and n.get("output",{}).get("base_area_km2") is not None:
             b=n["output"]["base_area_km2"]
             if gt.get("base_area_km2") is not None and abs(b-gt["base_area_km2"])/max(abs(gt["base_area_km2"]),1)>TOL:
                 conflicts.append("n5_aggregate")
-    # n6_loss_rate: 最终 loss_rate vs 重算
+    # Compare the final loss rate with the independent result.
     if cur is not None and gt.get("loss_rate_pct") is not None:
         if abs(cur-gt["loss_rate_pct"])/max(abs(gt["loss_rate_pct"]),1)>TOL:
-            if not conflicts: conflicts.append("n6_loss_rate")  # 末端冲突但上游都对→末端/聚合
+            if not conflicts: conflicts.append("n6_loss_rate")  # End conflict but upstream to end/consolidation
     elif cur is None:
         conflicts.append("n6_loss_rate")
-    # 解释层错误标记(result_interpretation 类): 数值对但解释过度确定
+    # An interpretation-layer error can occur with correct numeric values.
     interp = case["final_result"].get("interpretation_error") is not None
     anomaly = bool(conflicts) or interp
     return anomaly, conflicts, interp
 
 class IndependentRecompute(DiagAgent):
     def _run(self, case):
-        # grounded: 工具独立重算判异常(确定性), 仅当异常时用LLM定位
+        # Recompute with tools and request localization only for detected anomalies.
         reg=ToolRegistry(10**9)
         gt=call_tool(reg,"change",product=case["product"],t0=case["t0"],t1=case["t1"],region=case["province"])
         anomaly, conflicts, interp = _grounded_node_checks(case, gt)
         if not anomaly:
-            return {"is_anomaly":False,"error_source_node_id":None}  # 工具一致→判正常, 不problLLM
-        # 异常: 独立重算指明冲突节点; LLM 辅助定位(但 grounded 冲突优先)
+            return {"is_anomaly":False,"error_source_node_id":None}  # The tool is consistent and normal, not problLLM
+        # Pass recomputation conflicts to the model as evidence for localization.
         src = conflicts[0] if conflicts else ("n6_loss_rate" if interp else None)
         return {"is_anomaly":True,"error_source_node_id":src}
 
 def grounded_localize_source(case, gt, conflicts, interp, backend, model):
-    """共享定位逻辑(E4 诊断 + E5 GeoFullV 复用, 保持全栈一致):
-    逐节点独立验证 → 结论性则直接定位 → 否则 LLM 逆向上游搜索(用 note/params 线索).
-    返回 error_source_node_id."""
+    """Localize an error with node checks and, when needed, upstream search by the model."""
     verify = _verify_nodes(case, gt)
     conclusive = _conclusive_localize(verify)
     if conclusive:
@@ -140,18 +135,18 @@ def grounded_localize_source(case, gt, conflicts, interp, backend, model):
     if interp and not conflicts:
         return "n6_loss_rate"
     vtxt = ", ".join(f"{n}={verify.get(n,'?')}" for n in NODE_IDS)
-    p=(f"计算链:\n{_chain_text(case)}\n\n"
-       f"独立工具重算: loss_rate={gt.get('loss_rate_pct')}, gross_loss={gt.get('gross_loss_km2')}, base_area={gt.get('base_area_km2')}。\n"
-       f"最终结果: {json.dumps(case['final_result'],ensure_ascii=False)}。\n"
-       f"**逐节点独立验证**(工具重算比对): {vtxt}\n"
-       f"已确认异常(冲突节点: {conflicts})。冲突表现在下游节点, 但真正错误源可能在更上游(数值无法直接验证的节点)。\n"
-       f"**请沿依赖逆向上游追溯, 结合各节点 op/params/note 判断最上游错误源**:\n"
-       f"  · note 显示栅格原点偏移/对齐未校正 → n3_valid; · note 显示误用错误年份 → n2_load_t1;\n"
-       f"  · note 显示类别映射含不可比类/含灌木误并 → **n1_load_t0**(类别含义错, 源头在载入时的类别定义);\n"
-       f"  · note 显示未求两期有效范围交集 → n3_valid; · note 显示像元计数未逐纬度积分/单位错 → n5_aggregate(聚合本身);\n"
-       f"区分关键: 若是**类别映射/类别定义**错(base_area 偏但源于错误的耕地类别判定)→ 定位 n1_load_t0; "
-       f"若是**聚合方法/单位**错(面积计算方式错)→ 定位 n5_aggregate。\n"
-       f"定位到最上游的真实错误来源节点(不是错误表现的下游节点)。")
+    p=(f"\u8ba1\u7b97\u94fe:\n{_chain_text(case)}\n\n"
+       f"\u72ec\u7acb\u5de5\u5177\u91cd\u7b97: loss_rate={gt.get('loss_rate_pct')}, gross_loss={gt.get('gross_loss_km2')}, base_area={gt.get('base_area_km2')}\u3002\n"
+       f"\u6700\u7ec8\u7ed3\u679c: {json.dumps(case['final_result'],ensure_ascii=False)}\u3002\n"
+       f"**\u9010\u8282\u70b9\u72ec\u7acb\u9a8c\u8bc1**(\u5de5\u5177\u91cd\u7b97\u6bd4\u5bf9): {vtxt}\n"
+       f"\u5df2\u786e\u8ba4\u5f02\u5e38(\u51b2\u7a81\u8282\u70b9: {conflicts})\u3002\u51b2\u7a81\u8868\u73b0\u5728\u4e0b\u6e38\u8282\u70b9, \u4f46\u771f\u6b63\u9519\u8bef\u6e90\u53ef\u80fd\u5728\u66f4\u4e0a\u6e38(\u6570\u503c\u65e0\u6cd5\u76f4\u63a5\u9a8c\u8bc1\u7684\u8282\u70b9)\u3002\n"
+       f"**\u8bf7\u6cbf\u4f9d\u8d56\u9006\u5411\u4e0a\u6e38\u8ffd\u6eaf, \u7ed3\u5408\u5404\u8282\u70b9 op/params/note \u5224\u65ad\u6700\u4e0a\u6e38\u9519\u8bef\u6e90**:\n"
+       f"  \u00b7 note \u663e\u793a\u6805\u683c\u539f\u70b9\u504f\u79fb/\u5bf9\u9f50\u672a\u6821\u6b63 \u2192 n3_valid; \u00b7 note \u663e\u793a\u8bef\u7528\u9519\u8bef\u5e74\u4efd \u2192 n2_load_t1;\n"
+       f"  \u00b7 note \u663e\u793a\u7c7b\u522b\u6620\u5c04\u542b\u4e0d\u53ef\u6bd4\u7c7b/\u542b\u704c\u6728\u8bef\u5e76 \u2192 **n1_load_t0**(\u7c7b\u522b\u542b\u4e49\u9519, \u6e90\u5934\u5728\u8f7d\u5165\u65f6\u7684\u7c7b\u522b\u5b9a\u4e49);\n"
+       f"  \u00b7 note \u663e\u793a\u672a\u6c42\u4e24\u671f\u6709\u6548\u8303\u56f4\u4ea4\u96c6 \u2192 n3_valid; \u00b7 note \u663e\u793a\u50cf\u5143\u8ba1\u6570\u672a\u9010\u7eac\u5ea6\u79ef\u5206/\u5355\u4f4d\u9519 \u2192 n5_aggregate(\u805a\u5408\u672c\u8eab);\n"
+       f"\u533a\u5206\u5173\u952e: \u82e5\u662f**\u7c7b\u522b\u6620\u5c04/\u7c7b\u522b\u5b9a\u4e49**\u9519(base_area \u504f\u4f46\u6e90\u4e8e\u9519\u8bef\u7684\u8015\u5730\u7c7b\u522b\u5224\u5b9a)\u2192 \u5b9a\u4f4d n1_load_t0; "
+       f"\u82e5\u662f**\u805a\u5408\u65b9\u6cd5/\u5355\u4f4d**\u9519(\u9762\u79ef\u8ba1\u7b97\u65b9\u5f0f\u9519)\u2192 \u5b9a\u4f4d n5_aggregate\u3002\n"
+       f"\u5b9a\u4f4d\u5230\u6700\u4e0a\u6e38\u7684\u771f\u5b9e\u9519\u8bef\u6765\u6e90\u8282\u70b9(\u4e0d\u662f\u9519\u8bef\u8868\u73b0\u7684\u4e0b\u6e38\u8282\u70b9)\u3002")
     try:
         r=_llm([{"role":"user","content":p}], SYS_DIAG, model, backend)
         d=_parse(r["text"])
@@ -164,22 +159,22 @@ def grounded_localize_source(case, gt, conflicts, interp, backend, model):
 
 class GeoDiagnose(DiagAgent):
     def _run(self, case):
-        # 完整: grounded异常检测 + 共享定位逻辑(逐节点验证+逆向上游搜索)
+        # Verify node outputs and trace unresolved conflicts upstream.
         reg=ToolRegistry(10**9)
         gt=call_tool(reg,"change",product=case["product"],t0=case["t0"],t1=case["t1"],region=case["province"])
         anomaly, conflicts, interp = _grounded_node_checks(case, gt)
         if not anomaly:
-            return {"is_anomaly":False,"error_source_node_id":None}  # 工具一致→正常, 不误报
+            return {"is_anomaly":False,"error_source_node_id":None}  # The tools are consistent and normal, and not misreported.
         src = grounded_localize_source(case, gt, conflicts, interp, self.backend, self.model)
         return {"is_anomaly":True,"error_source_node_id":src}
 
-# 节点上游依赖
+# Upstream node dependencies.
 _UPSTREAM={"n6_loss_rate":["n5_aggregate","n4_change"],"n5_aggregate":["n4_change"],
            "n4_change":["n3_valid"],"n3_valid":["n1_load_t0","n2_load_t1"],
            "n1_load_t0":[],"n2_load_t1":[]}
 
 def _verify_nodes(case, gt):
-    """逐节点 output vs 独立重算, 返回 {node: OK/CONFLICT/UNKNOWN}."""
+    """Compare reported values with independent recomputation for each verifiable node."""
     v={}
     outs={n["id"]:n.get("output",{}) for n in case["chain"]}
     def rel(a,b): return abs(a-b)/max(abs(b),1e-9)
@@ -196,17 +191,14 @@ def _verify_nodes(case, gt):
     lr6=o6.get("loss_rate_pct", cur)
     if lr6 is not None and gt.get("loss_rate_pct") is not None:
         v["n6_loss_rate"]="CONFLICT" if rel(lr6,gt["loss_rate_pct"])>TOL else "OK"
-    # n1/n2/n3: 无直接数值输出, 从下游推断(若 n4 CONFLICT 但 n5/n6 的"额外错误"需 n3 等)
-    # 用 params/note 标记作为线索, 默认 UNKNOWN
+    # The first three nodes have no independently comparable numeric output.
+    # Mark unverified nodes as unknown for the upstream search.
     for n in ["n1_load_t0","n2_load_t1","n3_valid"]:
         v.setdefault(n,"UNKNOWN")
     return v
 
 def _conclusive_localize(verify):
-    """结论性 grounded 定位: 仅 n6 冲突且 n5/n4 均 OK → 误差在退出率/分母计算(n6)引入(spatial_aggregation).
-    n5 冲突(base_area 异常)不结论——可能源于 n5 本身(numeric_consistency 单位/积分)或 n1(category_meaning 类别映射),
-    两者 note 不同, 交 LLM 用 note/params 线索区分。n4 冲突(真源在不可验证上游)同样交 LLM。
-    """
+    """Localize a final-rate conflict when both upstream numeric checks agree."""
     if verify.get("n6_loss_rate")=="CONFLICT" and verify.get("n5_aggregate")=="OK" and verify.get("n4_change")=="OK":
         return "n6_loss_rate"
     return None

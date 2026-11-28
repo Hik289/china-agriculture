@@ -1,11 +1,4 @@
-"""E3 v2: 耕地破碎度地图. 规范见 mapstyle_v2.
-(a) 耕地斑块密度 (CACD-v1 2020). 连通域 (8 邻接) 在约 240 m 抽样栅格上计算 (与 v1 口径一致), 斑块按质心计数;
-    v1 按 ~1 km 网格计数, 其值 85% 为 0、非零格中 85% = 1 (挤在 0 附近, 不可读).
-    v2 改为 10 km × 10 km Albers 等积网格统计 "斑块数 / 100 km²", 色带采用分位数分级 (有斑块网格的五分位数),
-    色带上写明 "分位数分级".
-(b) 江西丘陵区局部 30 m 原始分辨率 (115–116°E, 26.5–27.5°N), 最近邻重投影至 Albers 30 m 网格.
-(a) 中用黑框标出 (b) 的位置.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Map 2020 cropland fragmentation using the density of connected cropland patches."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -36,7 +29,7 @@ def _density():
     gx = ((x - ext[0]) / GRID).astype(int); gy = ((ext[3] - y) / GRID).astype(int)
     ok = (gx >= 0) & (gx < shape[1]) & (gy >= 0) & (gy < shape[0])
     cnt = np.zeros(shape, np.float32); np.add.at(cnt, (gy[ok], gx[ok]), 1)
-    # 网格内四省陆地面积占比 (细网格判定), 用于边缘格面积校正
+    # Land area ratio in four provinces of the grid (determine), used for margin area correction
     fine = 20
     from rasterio.transform import from_origin
     ftr = from_origin(tr.c, tr.f, GRID / fine, GRID / fine)
@@ -47,8 +40,8 @@ def _density():
 
 d = M.cache_npz("frag_density_10km", _density)
 cnt, land = d["cnt"], d["land"]
-valid = land >= 0.25           # 网格内四省面积 >= 25% 才显示, 避免海岸边缘格面积过小放大密度
-dens = np.where(valid, cnt / (land * GRID * GRID / 1e8), np.nan)   # 斑块数 / 100 km²
+valid = land >= 0.25           # Four provinces in the grid > = 25% show only to avoid a small densities of the coastal margin.
+dens = np.where(valid, cnt / (land * GRID * GRID / 1e8), np.nan)   # Number of specks / 100 km2
 v = dens[np.isfinite(dens) & (dens > 0)]
 print("n_patches", int(d["n"]), "cells", np.isfinite(dens).sum(), "zero-share", (dens[np.isfinite(dens)] == 0).mean().round(3),
       "pcts", np.percentile(v, [10, 25, 50, 75, 90, 99]).round(1), "max", v.max().round(1))
@@ -60,14 +53,14 @@ NCL = len(bounds) - 1
 cols = plt.get_cmap("viridis_r")(np.linspace(0.05, 0.92, NCL))
 cmap = mcolors.ListedColormap(cols); cmap.set_bad(alpha=0)
 norm = mcolors.BoundaryNorm(bounds, NCL)
-# 显示: 10 km 统计值展开到 1 km 网格并按四省边界掩膜 (避免边缘网格越出四省)
+# Display: 10 km statistical value spreads to 1 km grid and hides on the four provincial boundaries (avoids the edge grid from reaching four provinces)
 UP = 10
 dens_up = np.kron(np.nan_to_num(dens, nan=-1), np.ones((UP, UP), np.float32))
 tr1 = rasterio.transform.from_origin(tr.c, tr.f, GRID / UP, GRID / UP)
 m1 = M.prov_mask(tr1, dens_up.shape)
 dens_up = np.where(m1 & (dens_up >= 0), dens_up, np.nan)
 disp = np.where(dens_up > 0, dens_up, np.nan)
-zero = np.where(m1 & ~(dens_up > 0), 1, np.nan)    # 四省内无斑块 (含面积不足 25% 的海岸边缘格)
+zero = np.where(m1 & ~(dens_up > 0), 1, np.nan)    # No spots in the four governorates (with less than 25% of the coast's edge)
 
 ZOOM = (115.0, 116.0, 26.5, 27.5)
 zext, _ = M.lonlat_box_extent(*ZOOM)
@@ -102,7 +95,7 @@ M.add_scalebar(ax, km=200)
 M.add_scs_inset(ax)
 M.add_lonlat_box(ax, *ZOOM, color="#FFFFFF", lw=3.0)
 M.add_lonlat_box(ax, *ZOOM, color=M.OKABE["vermillion"], lw=1.6, label="(b)", label_lonlat=(116.12, 27.0), fs=M.FS_BODY, ha="left", va="center")
-M.panel_label(ax, "(a) 耕地斑块密度（10 km 网格）")
+M.panel_label(ax, '(a) Patch density (10 km grid)')
 
 bx = M.add_ax_cm(fig, L + aw + G, 2.5, min(bw, W - L - aw - G - 0.25), ah)
 M.base_map(bx, zext2, land4=False)
@@ -113,16 +106,16 @@ M.draw_bounds(bx, county=True, prov_lw=0.8, county_lw=0.4)
 M.add_graticule(bx, step=0.5, lon_range=(114, 117), lat_range=(26, 28), decimals=1)
 M.add_north(bx, loc=(0.08, 0.80), size=0.09)
 M.add_scalebar(bx, km=20, loc=(0.05, 0.05), h_frac=0.015)
-M.panel_label(bx, "(b) 江西丘陵区局部（30 m）")
-bx.text(0.97, 0.96, "江西", transform=bx.transAxes, ha="right", va="top", fontsize=M.FS_BODY, fontweight="bold", zorder=14,
+M.panel_label(bx, '(b) Jiangxi hills (30 m)')
+bx.text(0.97, 0.96, 'Jiangxi', transform=bx.transAxes, ha="right", va="top", fontsize=M.FS_BODY, fontweight="bold", zorder=14,
         path_effects=[__import__("matplotlib.patheffects", fromlist=["x"]).withStroke(linewidth=2.2, foreground="white")])
-bx.legend(handles=M.legend_patches([("耕地", COLS2[0]), ("非耕地", COLS2[1])]), loc="lower right",
+bx.legend(handles=M.legend_patches([('Cropland', COLS2[0]), ('Non-cropland', COLS2[1])]), loc="lower right",
           frameon=True, framealpha=0.9, edgecolor="#999999", handlelength=1.2, borderpad=0.4)
 
-tl = [f"{b:g}" for b in bounds[:-1]] + [f"{bounds[-1]:g}（最大值）"]
+tl = [f"{b:g}" for b in bounds[:-1]] + [f"{bounds[-1]:g} (max)"]
 M.add_cbar(fig, [L / W, 1.25 / H, aw / W, 0.28 / H], plt.cm.ScalarMappable(norm=norm, cmap=cmap),
-           "耕地斑块密度（个/100 km²），分位数分级（五分位）", ticks=bounds, ticklabels=tl)
-fig.legend(handles=M.legend_patches([("无耕地斑块", "#F2F2F2")]), loc="center left",
+           'Patches per 100 km² (quintiles)', ticks=bounds, ticklabels=tl)
+fig.legend(handles=M.legend_patches([('No cropland patches', "#F2F2F2")]), loc="center left",
            bbox_to_anchor=((L + aw + G) / W, 1.42 / H), frameon=False, handlelength=1.2)
-M.data_note(fig, "数据：CACD-v1，2020 年；(a) 约 240 m 抽样栅格 8 邻接连通域按质心计数；(b) 30 m 原始分辨率", y_cm=0.12)
+M.data_note(fig, 'Data: CACD-v1 (2020). (a) Centroids of 8-connected components on a ~240 m grid; (b) native 30 m.', y_cm=0.12)
 M.save(fig, "e3_fragmentation_map")

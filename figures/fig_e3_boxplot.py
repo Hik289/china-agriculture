@@ -1,4 +1,4 @@
-"""E3: 四省县域退出率箱线图 (CACD-v1主产品, 每点=一个县)."""
+"""Plot the distributions of county cropland loss rates in the four provinces."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -17,7 +17,7 @@ with open(f"{EXP}/county_loss_CACDv1.json") as f:
     county = json.load(f)
 
 PROV_ORDER = ["Hainan", "Guangdong", "Jiangxi", "Guangxi"]
-PROV_ZH = {"Hainan":"海南", "Guangdong":"广东", "Jiangxi":"江西", "Guangxi":"广西"}
+PROV_ZH = {"Hainan":'Hainan', "Guangdong":'Guangdong', "Jiangxi":'Jiangxi', "Guangxi":'Guangxi'}
 
 data = {p: [] for p in PROV_ORDER}
 for r in county:
@@ -36,8 +36,8 @@ for i, p in enumerate(PROV_ORDER):
     y = data[p]
     x = rng.normal(i+1, 0.06, size=len(y))
     ax.scatter(x, y, s=10, color=C_PROVINCE[p], alpha=0.55, edgecolor='none', zorder=3)
-ax.set_ylabel("县域退出率 (%, 2010-2020, CACD-v1)")
-ax.set_xlabel("省份")
+ax.set_ylabel('County cropland loss rate (%, 2010–2020, CACD-v1)')
+ax.set_xlabel('Province')
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_county_lossrate_boxplot")
 plt.close(fig)

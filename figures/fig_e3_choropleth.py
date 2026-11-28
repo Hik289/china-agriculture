@@ -1,4 +1,4 @@
-"""E3: 县域分级设色地图 (2010-2020 退出率%, CACD-v1 主产品, 四省统一色阶)."""
+"""Map county cropland loss rates for 2010–2020 with a shared color scale."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -27,15 +27,15 @@ fig, ax = plt.subplots(figsize=(7.4, 6.6))
 vmin, vmax = 0, counties["loss_rate"].quantile(0.98)
 counties.plot(column="loss_rate", ax=ax, cmap="YlOrRd", vmin=vmin, vmax=vmax,
               edgecolor='#666666', linewidth=0.25, legend=True,
-              legend_kwds={'label': "2010-2020 耕地退出率 (%)", 'shrink': 0.65, 'pad': 0.02},
-              missing_kwds={'color': '#DDDDDD', 'label': '无数据/样本不足'})
+              legend_kwds={'label': 'Cropland loss rate (%, 2010–2020)', 'shrink': 0.65, 'pad': 0.02},
+              missing_kwds={'color': '#DDDDDD', 'label': 'Missing or insufficient data'})
 prov.boundary.plot(ax=ax, color='#222222', linewidth=1.0, zorder=5)
 ax.set_xticks([]); ax.set_yticks([])
 add_north_arrow(ax, location=(0.92, 0.90))
 add_scalebar(ax, length_km=150, location=(0.05, 0.05))
-data_year_note(ax, "数据: CACD-v1, 2010-2020; 单位: 县(GADM ADM3)")
+data_year_note(ax, 'Data: CACD-v1 (2010–2020). County units: GADM ADM3.')
 basemap_note(ax)
-ax.set_title("南方四省县域耕地退出率 (2010-2020)", fontsize=11.5)
+ax.set_title('County cropland loss in four provinces (2010–2020)', fontsize=11.5)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_county_lossrate_choropleth")
 plt.close(fig)

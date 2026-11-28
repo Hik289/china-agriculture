@@ -1,4 +1,4 @@
-"""核验 period_change.py 的省份标签是否错位 (name-explicit 重算 CACDv1 2010-2020 净变化)."""
+"""Check the province-order issue by recalculating 2010–2020 CACD net change with named masks."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -24,7 +24,7 @@ for pr in PROV:
     res[pr]={"loss":round(L,1),"gain":round(G,1),"net":round(G-L,1)}
     print(f"  {pr}: loss={L:.1f} gain={G:.1f} net={G-L:.1f}")
 s0.close(); s1.close()
-# 对比 EDA period_change.json
+# Compare EDA period_change.json
 d=json.load(open(f'{CFG.DATA_DIR}/out/period_change.json'))
 print("=== EDA period_change.json CACDv1 2010-2020 ===")
 for pr in PROV:

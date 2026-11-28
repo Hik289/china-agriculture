@@ -1,4 +1,4 @@
-"""E2 Fig4: 耕地分布地图 (列=1990/2000/2010/2020/2021, 行=三产品). 降采样显示(约1km等效), 统一图例."""
+"""Plot cropland extent across mapped years and products with consistent symbols."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -20,7 +20,7 @@ import geopandas as gpd
 
 PRODUCTS = {"CACDv1":{"cv":[1],"nd":3}, "CACDorig":{"cv":[1],"nd":255}, "CLCD":{"cv":[1],"nd":0}}
 PROD_ORDER = ["CACDv1","CACDorig","CLCD"]
-PROD_ZH = {"CACDv1":"CACD-v1","CACDorig":"CACD原版","CLCD":"CLCD"}
+PROD_ZH = {"CACDv1":"CACD-v1","CACDorig":'Original CACD',"CLCD":"CLCD"}
 YEARS = [1990,2000,2010,2020,2021]
 SCALE = 20  # downsample factor -> ~5.4km equiv for display (fast, full-extent legible)
 
@@ -46,7 +46,7 @@ for i, prod in enumerate(PROD_ORDER):
         ax = axes[i, j]
         if prod == "CLCD" and year == 2021:
             ax.set_facecolor('#f7f7f7')
-            ax.text(0.5, 0.5, "无数据\n(CLCD 无2021)", ha='center', va='center', fontsize=8, transform=ax.transAxes)
+            ax.text(0.5, 0.5, 'No data\nNo CLCD observations for 2021', ha='center', va='center', fontsize=8, transform=ax.transAxes)
             ax.set_xticks([]); ax.set_yticks([])
             if j == 0: ax.set_ylabel(PROD_ZH[prod], fontsize=10, fontweight='bold')
             continue
@@ -66,12 +66,12 @@ for i, prod in enumerate(PROD_ORDER):
         if i == 2 and j == 0:
             add_scalebar(ax, length_km=200, location=(0.05, 0.05))
 
-legend_elems = [plt.Rectangle((0,0),1,1, color='#2E7D32', label='耕地'),
-                plt.Rectangle((0,0),1,1, color='#EDEDED', label='非耕地'),
-                plt.Rectangle((0,0),1,1, color='#FFFFFF', edgecolor='#999999', label='无观测数据')]
+legend_elems = [plt.Rectangle((0,0),1,1, color='#2E7D32', label='Cropland'),
+                plt.Rectangle((0,0),1,1, color='#EDEDED', label='Non-cropland'),
+                plt.Rectangle((0,0),1,1, color='#FFFFFF', edgecolor='#999999', label='Unobserved')]
 fig.legend(handles=legend_elems, loc='lower center', ncol=3, bbox_to_anchor=(0.5, 0.015), frameon=False, fontsize=9)
-fig.suptitle("南方四省耕地分布: 三产品 x 五期(1990-2021)", fontsize=12, y=0.995)
-fig.text(0.5, -0.025, "边界: GADM 4.1; 等经纬度投影(EPSG:4326); 显示降采样约6km供整体格局展示(非原始30m)",
+fig.suptitle('Cropland distribution by product and year (1990–2021)', fontsize=12, y=0.995)
+fig.text(0.5, -0.025, 'Boundaries: GADM 4.1. EPSG:4326 coordinates. Approximate 6 km display grid (native 30 m).',
          ha='center', fontsize=7, color='#555555')
 fig.tight_layout(rect=[0, 0.06, 1, 0.97])
 savefig_all(fig, f"{OUT}/e2_cropland_distribution_map")

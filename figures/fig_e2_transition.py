@@ -1,4 +1,4 @@
-"""E2 Fig3: 土地转移热图 (CLCD 2010-2020, 四省分面). 横轴期末类别, 纵轴期初类别, 颜色=面积(log尺度更可读)."""
+"""Plot CLCD land-cover transitions between 2010 and 2020 for the four provinces."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -19,9 +19,9 @@ with open(f"{EXP}/e2e3_results.json") as f:
 trans = E["E2"]["transition_CLCD"]
 
 PROV_ORDER = ["Hainan", "Guangdong", "Jiangxi", "Guangxi"]
-PROV_ZH = {"Hainan":"海南", "Guangdong":"广东", "Jiangxi":"江西", "Guangxi":"广西"}
-CLS_ZH = {"cropland":"耕地","forest":"林地","shrub":"灌木","grass":"草地","water":"水体",
-          "snow/ice":"冰雪","barren":"裸地","impervious":"建设用地","wetland":"湿地"}
+PROV_ZH = {"Hainan":'Hainan', "Guangdong":'Guangdong', "Jiangxi":'Jiangxi', "Guangxi":'Guangxi'}
+CLS_ZH = {"cropland":'Cropland',"forest":'Forest',"shrub":'Shrubland',"grass":'Grassland',"water":'Water',
+          "snow/ice":'Snow/ice',"barren":'Barren land',"impervious":'Built-up land',"wetland":'Wetland'}
 # drop snow/ice and wetland (all zero for south China) to declutter
 KEEP_IDX = [0,1,2,3,4,6,7]  # 0-indexed classes 1,2,3,4,5,7,8 (skip 6 snow, 9 wetland)
 CLASSES = trans["Hainan"]["classes"]
@@ -58,12 +58,12 @@ for ax, prov in zip(axes.flat, PROV_ORDER):
             lbl = f"{v:,.0f}"
             ax.text(j, i, lbl, ha='center', va='center', fontsize=6.0, color=txt_color)
     if ax in (axes[1,0], axes[1,1]):
-        ax.set_xlabel("期末类别 (2020)")
+        ax.set_xlabel('Land cover in 2020')
     if ax in (axes[0,0], axes[1,0]):
-        ax.set_ylabel("期初类别 (2010)")
+        ax.set_ylabel('Land cover in 2010')
 fig.subplots_adjust(hspace=0.55, wspace=0.45, right=0.86, left=0.08, top=0.92, bottom=0.08)
-cbar = fig.colorbar(im, ax=axes, shrink=0.75, pad=0.03, label="转移面积 (km²)")
-fig.suptitle("CLCD 2010–2020 土地覆盖转移矩阵", fontsize=11, y=0.98)
+cbar = fig.colorbar(im, ax=axes, shrink=0.75, pad=0.03, label='Transition area (km²)')
+fig.suptitle('CLCD land-cover transitions (2010–2020)', fontsize=11, y=0.98)
 savefig_all(fig, f"{OUT}/e2_landcover_transition")
 plt.close(fig)
 print("saved e2_landcover_transition")

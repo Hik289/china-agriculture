@@ -1,12 +1,4 @@
-"""预计算 per-(product,year,province) 窗口裁剪的 crop/valid 掩膜 (packbits) + 行面积.
-把 2.4Gpx 全域问题降到每省 ~50-200Mpx, 使工具调用 <1s.
-产出 $GCD_DATA_DIR/pfast/:
-  {prod}_{prov}_meta.json  (window transform/HW/area-helper/crop_vals/nodata)
-  {prod}_{prov}_{year}_crop.npy / _valid.npy  (packbits)
-  {prod}_{prov}_county_label.npy (int32, 县 idx+1, 窗口内)
-  {prod}_{prov}_county_order.json ([(NAME_3,GID_3),...])
-使用 rasterio window 只读该省 bbox, 不读全域.
-"""
+"""Precompute province-window cropland masks, valid-data masks, and cell-area weights."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)

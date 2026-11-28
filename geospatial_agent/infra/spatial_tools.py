@@ -1,6 +1,7 @@
-"""共享空间工具集 (CroplandBench 6方法统一调用). FAST 版: 用 pfast/ 的 per-province 窗口掩膜.
-把 2.4Gpx 全域降到每省 0.07-0.57Gpx, 工具调用 <1s. 掩膜 lru_cache 在 RAM.
-底层 metrics_lib (anchor验证). NoData 查表. 面积 CACD逐纬度积分/CLCD等面积常数.
+"""Shared spatial tools for CroplandBench.
+
+Precomputed province windows in pfast/ keep tool calls local to their province.
+The tools use common valid-data masks and product-specific cell-area weights.
 """
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..")))
@@ -15,7 +16,7 @@ CFG.setup_paths(); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))
 PRODUCTS = {"CACDv1":{"cv":[1],"nd":3}, "CACDorig":{"cv":[1],"nd":255}, "CLCD":{"cv":[1],"nd":0}}
 CLCD_CLASSES = {1:"cropland",2:"forest",3:"shrub",4:"grass",5:"water",6:"snow_ice",7:"barren",8:"impervious",9:"wetland"}
 PROV_EN = ["Hainan","Guangdong","Jiangxi","Guangxi"]
-PROV_ZH = {"海南":"Hainan","广东":"Guangdong","江西":"Jiangxi","广西":"Guangxi"}
+PROV_ZH = {"\u6d77\u5357":"Hainan","\u5e7f\u4e1c":"Guangdong","\u6c5f\u897f":"Jiangxi","\u5e7f\u897f":"Guangxi"}
 YEARS = [1990,2000,2010,2020,2021]
 
 def _norm_prov(p):
@@ -73,7 +74,7 @@ class ToolRegistry:
 
 # ============ TOOLS (province-scoped) ============
 def t_cropland_area(reg, product, year, region):
-    """耕地面积(km²). region=省名(中文/英文)."""
+    """Return cropland area in square kilometers for a province."""
     reg._check("cropland_area")
     prov = _norm_prov(region)
     if prov not in PROV_EN: return {"error": f"region must be a province, got {region}"}
@@ -82,7 +83,7 @@ def t_cropland_area(reg, product, year, region):
     return {"area_km2": round(_area(crop, product, prov), 2), "product": product, "year": year, "region": prov}
 
 def t_change(reg, product, t0, t1, region):
-    """gross loss/gain/net change(km²) over common valid range."""
+    """Return gross loss, gross gain, and net change on the common valid mask."""
     reg._check("change")
     prov = _norm_prov(region); t0, t1 = int(t0), int(t1)
     if prov not in PROV_EN: return {"error": f"region must be a province, got {region}"}
@@ -99,11 +100,11 @@ def t_loss_rate(reg, product, t0, t1, region):
     return {"loss_rate_pct": r.get("loss_rate_pct"), "region": _norm_prov(region)}
 
 def t_county_loss_rank(reg, product, t0, t1, province, top_k=10):
-    """县域退出率top-K排名."""
+    """Return the counties with the highest cropland loss rates."""
     reg._check("county_loss_rank")
     prov = _norm_prov(province); t0, t1 = int(t0), int(t1); top_k = int(top_k)
     if prov not in PROV_EN: return {"error": f"province invalid: {province}"}
-    DS = 3  # 降采样因子(每DS像元取1): 县域退出率对降采样稳健(rho>0.99实测), 16x提速
+    DS = 3  # Sampling factor (one per DS image): District exit rate is robust for the sample (rho>0.99), 16 x speed
     c0 = _crop(product, prov, t0)[::DS,::DS]; c1 = _crop(product, prov, t1)[::DS,::DS]
     v = (_valid(product, prov, t0)[::DS,::DS]) & (_valid(product, prov, t1)[::DS,::DS])
     loss = c0 & ~c1 & v; base = c0 & v
@@ -125,7 +126,7 @@ def t_county_loss_rank(reg, product, t0, t1, province, top_k=10):
     return {"ranking": recs[:top_k], "n_counties": len(recs)}
 
 def t_transition_matrix(reg, t0, t1, province):
-    """CLCD 9类土地转移矩阵(km²)."""
+    """Return areas for transitions between all nine CLCD land-cover classes."""
     reg._check("transition_matrix")
     prov = _norm_prov(province); t0, t1 = int(t0), int(t1)
     if prov not in PROV_EN: return {"error": f"province invalid: {province}"}
@@ -144,24 +145,24 @@ def t_transition_matrix(reg, t0, t1, province):
             "cropland_to_forest_km2":round(float(T[0,1]),1), "cropland_stable_km2":round(float(T[0,0]),1)}
 
 def t_builtup_share_of_loss(reg, product, t0, t1, province):
-    """退出耕地中转为建设(CLCD impervious)的面积占比(%). 跨产品叠加(CACD退出 ∩ CLCD建设)."""
+    """Return the percentage of lost cropland mapped as impervious by CLCD."""
     reg._check("builtup_share_of_loss")
     prov = _norm_prov(province); t0, t1 = int(t0), int(t1)
     if prov not in PROV_EN: return {"error": f"province invalid: {province}"}
     c0 = _crop(product, prov, t0); c1 = _crop(product, prov, t1)
     v = _valid(product, prov, t0) & _valid(product, prov, t1) & _provmask(product, prov)
     loss = c0 & ~c1 & v
-    # CLCD impervious at t1 — 用 CLCD 自己窗口可能尺寸不同, 此处要求 product==CLCD 或同网格; 简化: 仅 CACD 用其自身网格近似
-    # 为公平与简单, 本工具只在同窗口可用时计算(product 的窗口与 CLCD 窗口不同 -> 返回 note)
-    return {"note": "builtup_share 需跨产品重采样, 由 oracle 预计算; agent 可用 transition_matrix 近似", "loss_km2": round(_area(loss, product, prov),2)}
+    # CLCD provides compatible land-cover classes on the same grid.
+    # Cross-product estimates require alignment and are reported as unavailable by this tool.
+    return {"note": "builtup_share \u9700\u8de8\u4ea7\u54c1\u91cd\u91c7\u6837, \u7531 oracle \u9884\u8ba1\u7b97; agent \u53ef\u7528 transition_matrix \u8fd1\u4f3c", "loss_km2": round(_area(loss, product, prov),2)}
 
 # ============ SCHEMAS ============
 TOOL_SCHEMAS = [
- {"name":"cropland_area","description":"耕地面积(km²)。参数: product(CACDv1/CACDorig/CLCD), year(int 1990/2000/2010/2020/2021), region(省: 海南/广东/江西/广西 或 Hainan/Guangdong/Jiangxi/Guangxi)","params":{"product":"str","year":"int","region":"str"}},
- {"name":"change","description":"时序变化 gross loss/gain/net change(km²)。参数: product, t0(int), t1(int), region(省)","params":{"product":"str","t0":"int","t1":"int","region":"str"}},
- {"name":"loss_rate","description":"耕地退出率(%)=gross loss/期初耕地。参数: product, t0, t1, region(省)","params":{"product":"str","t0":"int","t1":"int","region":"str"}},
- {"name":"county_loss_rank","description":"县域退出率top-K排名。参数: product, t0, t1, province(省), top_k(int)","params":{"product":"str","t0":"int","t1":"int","province":"str","top_k":"int"}},
- {"name":"transition_matrix","description":"CLCD 9类土地覆盖转移矩阵(km²), 含耕地→建设/林地。参数: t0, t1, province(省)","params":{"t0":"int","t1":"int","province":"str"}},
+ {"name":"cropland_area","description":"\u8015\u5730\u9762\u79ef(km²)\u3002\u53c2\u6570: product(CACDv1/CACDorig/CLCD), year(int 1990/2000/2010/2020/2021), region(\u7701: \u6d77\u5357/\u5e7f\u4e1c/\u6c5f\u897f/\u5e7f\u897f \u6216 Hainan/Guangdong/Jiangxi/Guangxi)","params":{"product":"str","year":"int","region":"str"}},
+ {"name":"change","description":"\u65f6\u5e8f\u53d8\u5316 gross loss/gain/net change(km²)\u3002\u53c2\u6570: product, t0(int), t1(int), region(\u7701)","params":{"product":"str","t0":"int","t1":"int","region":"str"}},
+ {"name":"loss_rate","description":"\u8015\u5730\u9000\u51fa\u7387(%)=gross loss/\u671f\u521d\u8015\u5730\u3002\u53c2\u6570: product, t0, t1, region(\u7701)","params":{"product":"str","t0":"int","t1":"int","region":"str"}},
+ {"name":"county_loss_rank","description":"\u53bf\u57df\u9000\u51fa\u7387top-K\u6392\u540d\u3002\u53c2\u6570: product, t0, t1, province(\u7701), top_k(int)","params":{"product":"str","t0":"int","t1":"int","province":"str","top_k":"int"}},
+ {"name":"transition_matrix","description":"CLCD 9\u7c7b\u571f\u5730\u8986\u76d6\u8f6c\u79fb\u77e9\u9635(km²), \u542b\u8015\u5730→\u5efa\u8bbe/\u6797\u5730\u3002\u53c2\u6570: t0, t1, province(\u7701)","params":{"t0":"int","t1":"int","province":"str"}},
 ]
 TOOL_FUNCS = {"cropland_area":t_cropland_area, "change":t_change, "loss_rate":t_loss_rate,
               "county_loss_rank":t_county_loss_rank, "transition_matrix":t_transition_matrix}

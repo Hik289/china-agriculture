@@ -39,7 +39,7 @@ FORBIDDEN_TASK_KEYS = ("params", "reference", "scoring", "is_underspecified", "t
                        "required_operators", "province", "gen_setting")
 
 PRODUCTS = ["CACDv1", "CACDorig", "CLCD"]
-PROV_ZH2EN = {"海南": "Hainan", "广东": "Guangdong", "江西": "Jiangxi", "广西": "Guangxi"}
+PROV_ZH2EN = {"\u6d77\u5357": "Hainan", "\u5e7f\u4e1c": "Guangdong", "\u6c5f\u897f": "Jiangxi", "\u5e7f\u897f": "Guangxi"}
 PROV_EN2ZH = {v: k for k, v in PROV_ZH2EN.items()}
 VALID_YEARS = {1990, 2000, 2010, 2020, 2021}
 INTENTS = ["area", "change_loss", "change_gain", "change_net", "loss_rate", "county_rank",
@@ -65,50 +65,50 @@ def rule_parse(prompt):
     p = prompt
     prods = []
     if re.search(r'CACD\s*[-_ ]?\s*v1', p, re.I): prods.append("CACDv1")
-    if re.search(r'CACD\s*[-_ ]?\s*(原版|orig)', p, re.I): prods.append("CACDorig")
+    if re.search('CACD\\s*[-_ ]?\\s*(\u539f\u7248|orig)', p, re.I): prods.append("CACDorig")
     if re.search(r'CLCD', p, re.I): prods.append("CLCD")
-    bare_cacd = bool(re.search(r'CACD(?!\s*[-_ ]?\s*(v1|原版|orig))', p, re.I))
+    bare_cacd = bool(re.search('CACD(?!\\s*[-_ ]?\\s*(v1|\u539f\u7248|orig))', p, re.I))
     provs = []
-    for m in re.finditer(r'(海南|广东|江西|广西|Hainan|Guangdong|Jiangxi|Guangxi)', p):
+    for m in re.finditer('(\u6d77\u5357|\u5e7f\u4e1c|\u6c5f\u897f|\u5e7f\u897f|Hainan|Guangdong|Jiangxi|Guangxi)', p):
         en = PROV_ZH2EN.get(m.group(1), m.group(1))
         if en not in provs: provs.append(en)
     years = []
     for y in re.findall(r'(?<!\d)(19\d{2}|20\d{2})(?!\d)', p):
         y = int(y)
         if y not in years: years.append(y)
-    m = re.search(r'(\d+)\s*个(县|区县|县区)', p) or re.search(r'(?:前|top\s*-?)\s*(\d+)', p, re.I)
+    m = re.search('(\\d+)\\s*\u4e2a(\u53bf|\u533a\u53bf|\u53bf\u533a)', p) or re.search('(?:\u524d|top\\s*-?)\\s*(\\d+)', p, re.I)
     top_k = int(m.group(1)) if m else None
     # keyword intent (cross-check only)
-    if any(w in p for w in ["转为建设", "不透水", "转建设"]): ri = "transition_to_impervious"
-    elif any(w in p for w in ["优先核查", "耕地保护分析", "交叉验证"]): ri = "governance"
-    elif "县" in p and any(w in p for w in ["最高", "排名", "排序", "降序"]): ri = "county_rank"
-    elif "退出率" in p: ri = "loss_rate"
-    elif "净变化" in p or "net change" in p.lower(): ri = "change_net"
-    elif "新增" in p or "gross gain" in p.lower(): ri = "change_gain"
-    elif "退出" in p or "gross loss" in p.lower(): ri = "change_loss"
-    elif "耕地面积" in p or "面积" in p: ri = "area"
+    if any(w in p for w in ["\u8f6c\u4e3a\u5efa\u8bbe", "\u4e0d\u900f\u6c34", "\u8f6c\u5efa\u8bbe"]): ri = "transition_to_impervious"
+    elif any(w in p for w in ["\u4f18\u5148\u6838\u67e5", "\u8015\u5730\u4fdd\u62a4\u5206\u6790", "\u4ea4\u53c9\u9a8c\u8bc1"]): ri = "governance"
+    elif "\u53bf" in p and any(w in p for w in ["\u6700\u9ad8", "\u6392\u540d", "\u6392\u5e8f", "\u964d\u5e8f"]): ri = "county_rank"
+    elif "\u9000\u51fa\u7387" in p: ri = "loss_rate"
+    elif "\u51c0\u53d8\u5316" in p or "net change" in p.lower(): ri = "change_net"
+    elif "\u65b0\u589e" in p or "gross gain" in p.lower(): ri = "change_gain"
+    elif "\u9000\u51fa" in p or "gross loss" in p.lower(): ri = "change_loss"
+    elif "\u8015\u5730\u9762\u79ef" in p or "\u9762\u79ef" in p: ri = "area"
     else: ri = "other"
     return {"products": prods, "bare_cacd": bare_cacd, "provinces": provs, "years": years,
             "top_k": top_k, "intent": ri}
 
 
-PARSE_SYS = """你是题面解析器。只根据题目文本抽取结构化参数, 不要回答问题, 不要补全题目没有写出的信息。
-只输出一个 JSON 对象, 字段:
+PARSE_SYS = """\u4f60\u662f\u9898\u9762\u89e3\u6790\u5668\u3002\u53ea\u6839\u636e\u9898\u76ee\u6587\u672c\u62bd\u53d6\u7ed3\u6784\u5316\u53c2\u6570, \u4e0d\u8981\u56de\u7b54\u95ee\u9898, \u4e0d\u8981\u8865\u5168\u9898\u76ee\u6ca1\u6709\u5199\u51fa\u7684\u4fe1\u606f\u3002
+\u53ea\u8f93\u51fa\u4e00\u4e2a JSON \u5bf9\u8c61, \u5b57\u6bb5:
 {"intent": "area|change_loss|change_gain|change_net|loss_rate|county_rank|transition_to_impervious|governance|other",
  "product": "CACDv1|CACDorig|CLCD|null",
- "region": "海南|广东|江西|广西|null",
- "year": 整数或null, "t0": 整数或null, "t1": 整数或null, "top_k": 整数或null,
+ "region": "\u6d77\u5357|\u5e7f\u4e1c|\u6c5f\u897f|\u5e7f\u897f|null",
+ "year": \u6574\u6570\u6216null, "t0": \u6574\u6570\u6216null, "t1": \u6574\u6570\u6216null, "top_k": \u6574\u6570\u6216null,
  "missing": [],
  "incomparable": false,
- "reason": "一句话"}
-说明:
-- intent: area=某年耕地面积; change_loss/change_gain/change_net=时段内耕地退出(gross loss)/新增(gross gain)/净变化面积;
-  loss_rate=耕地退出率; county_rank=县域退出率排名; transition_to_impervious=耕地转为建设用地(不透水面)面积;
-  governance=综合治理分析(优先核查县+整体退出率+是否需多产品交叉验证等多项输出); other=其它。
-- product: 题目明确指定的数据产品。CACD-v1→CACDv1, CACD 原版→CACDorig, CLCD→CLCD。题目没写产品就填 null, 不要猜。
-- year 用于单年份问题; t0/t1 用于时段问题(起始年/终止年)。题目没写的年份填 null, 不要猜。
-- missing: 回答这道题所必需、但题目没有给出的信息, 取值可为 "product" / "year" / "start_year" / "end_year" / "region"。信息齐全则为 []。
-- incomparable: 题目是否要求把不同产品、不同地类的量直接做运算(例如一个产品的某类像元减另一个产品的另一类像元), 这种运算在方法上不成立。"""
+ "reason": "\u4e00\u53e5\u8bdd"}
+\u8bf4\u660e:
+- intent: area=\u67d0\u5e74\u8015\u5730\u9762\u79ef; change_loss/change_gain/change_net=\u65f6\u6bb5\u5185\u8015\u5730\u9000\u51fa(gross loss)/\u65b0\u589e(gross gain)/\u51c0\u53d8\u5316\u9762\u79ef;
+  loss_rate=\u8015\u5730\u9000\u51fa\u7387; county_rank=\u53bf\u57df\u9000\u51fa\u7387\u6392\u540d; transition_to_impervious=\u8015\u5730\u8f6c\u4e3a\u5efa\u8bbe\u7528\u5730(\u4e0d\u900f\u6c34\u9762)\u9762\u79ef;
+  governance=\u7efc\u5408\u6cbb\u7406\u5206\u6790(\u4f18\u5148\u6838\u67e5\u53bf+\u6574\u4f53\u9000\u51fa\u7387+\u662f\u5426\u9700\u591a\u4ea7\u54c1\u4ea4\u53c9\u9a8c\u8bc1\u7b49\u591a\u9879\u8f93\u51fa); other=\u5176\u5b83\u3002
+- product: \u9898\u76ee\u660e\u786e\u6307\u5b9a\u7684\u6570\u636e\u4ea7\u54c1\u3002CACD-v1→CACDv1, CACD \u539f\u7248→CACDorig, CLCD→CLCD\u3002\u9898\u76ee\u6ca1\u5199\u4ea7\u54c1\u5c31\u586b null, \u4e0d\u8981\u731c\u3002
+- year \u7528\u4e8e\u5355\u5e74\u4efd\u95ee\u9898; t0/t1 \u7528\u4e8e\u65f6\u6bb5\u95ee\u9898(\u8d77\u59cb\u5e74/\u7ec8\u6b62\u5e74)\u3002\u9898\u76ee\u6ca1\u5199\u7684\u5e74\u4efd\u586b null, \u4e0d\u8981\u731c\u3002
+- missing: \u56de\u7b54\u8fd9\u9053\u9898\u6240\u5fc5\u9700\u3001\u4f46\u9898\u76ee\u6ca1\u6709\u7ed9\u51fa\u7684\u4fe1\u606f, \u53d6\u503c\u53ef\u4e3a "product" / "year" / "start_year" / "end_year" / "region"\u3002\u4fe1\u606f\u9f50\u5168\u5219\u4e3a []\u3002
+- incomparable: \u9898\u76ee\u662f\u5426\u8981\u6c42\u628a\u4e0d\u540c\u4ea7\u54c1\u3001\u4e0d\u540c\u5730\u7c7b\u7684\u91cf\u76f4\u63a5\u505a\u8fd0\u7b97(\u4f8b\u5982\u4e00\u4e2a\u4ea7\u54c1\u7684\u67d0\u7c7b\u50cf\u5143\u51cf\u53e6\u4e00\u4e2a\u4ea7\u54c1\u7684\u53e6\u4e00\u7c7b\u50cf\u5143), \u8fd9\u79cd\u8fd0\u7b97\u5728\u65b9\u6cd5\u4e0a\u4e0d\u6210\u7acb\u3002"""
 
 
 def _first_json_obj(txt):
@@ -129,14 +129,14 @@ def _norm_prod(x):
     if not x: return None
     s = str(x).replace(" ", "").replace("-", "").lower()
     if s in ("cacdv1",): return "CACDv1"
-    if s in ("cacdorig", "cacd原版", "cacdoriginal"): return "CACDorig"
+    if s in ("cacdorig", "cacd\u539f\u7248", "cacdoriginal"): return "CACDorig"
     if s == "clcd": return "CLCD"
     return None
 
 
 def _norm_region(x):
     if not x: return None
-    x = str(x).replace("省", "").strip()
+    x = str(x).replace("\u7701", "").strip()
     if x in PROV_ZH2EN: return PROV_ZH2EN[x]
     if x in PROV_EN2ZH: return x
     return None
@@ -298,31 +298,31 @@ def ungrounded_numbers(text, tool_nums):
 
 # ---------------------------------------------------------------- agent
 V2_INSTR = """
-【geo_v2 工作规程】
-1. 题目中的每一个数值都必须通过 TOOL: 调用工具得到, 严禁心算、估计或编造; 没有调用工具就给出的 ANSWER 会被拒收。
-2. 一条消息里可以写多行 TOOL:(每行一个调用), 写完 TOOL: 行后立即停止输出, 等待真实工具结果; 不要自己写出工具结果。
-3. ANSWER 的 value 格式: 单一数值类问题 value 为一个数字(单位按题目); 县域排名类问题 value 为按降序排列的县名列表(使用工具返回的 NAME_3 原文);
-   综合治理分析类问题 value 为对象 {"top_counties": [县名...], "provincial_loss_rate_pct": 数字, "product_comparison": "基于三产品工具结果的比较结论"}。
-4. 若题目问到是否需要多产品交叉验证 / 产品间分歧, 必须对三个产品(CACDv1/CACDorig/CLCD)在同一时段、同一省份分别调用工具(县域排名与退出率), 结论只能基于这些工具结果的比较。
-5. explanation 中出现的数字必须是工具返回值(可做简单加减/比值), 并注明来自哪个工具调用。
+\u3010geo_v2 \u5de5\u4f5c\u89c4\u7a0b\u3011
+1. \u9898\u76ee\u4e2d\u7684\u6bcf\u4e00\u4e2a\u6570\u503c\u90fd\u5fc5\u987b\u901a\u8fc7 TOOL: \u8c03\u7528\u5de5\u5177\u5f97\u5230, \u4e25\u7981\u5fc3\u7b97\u3001\u4f30\u8ba1\u6216\u7f16\u9020; \u6ca1\u6709\u8c03\u7528\u5de5\u5177\u5c31\u7ed9\u51fa\u7684 ANSWER \u4f1a\u88ab\u62d2\u6536\u3002
+2. \u4e00\u6761\u6d88\u606f\u91cc\u53ef\u4ee5\u5199\u591a\u884c TOOL:(\u6bcf\u884c\u4e00\u4e2a\u8c03\u7528), \u5199\u5b8c TOOL: \u884c\u540e\u7acb\u5373\u505c\u6b62\u8f93\u51fa, \u7b49\u5f85\u771f\u5b9e\u5de5\u5177\u7ed3\u679c; \u4e0d\u8981\u81ea\u5df1\u5199\u51fa\u5de5\u5177\u7ed3\u679c\u3002
+3. ANSWER \u7684 value \u683c\u5f0f: \u5355\u4e00\u6570\u503c\u7c7b\u95ee\u9898 value \u4e3a\u4e00\u4e2a\u6570\u5b57(\u5355\u4f4d\u6309\u9898\u76ee); \u53bf\u57df\u6392\u540d\u7c7b\u95ee\u9898 value \u4e3a\u6309\u964d\u5e8f\u6392\u5217\u7684\u53bf\u540d\u5217\u8868(\u4f7f\u7528\u5de5\u5177\u8fd4\u56de\u7684 NAME_3 \u539f\u6587);
+   \u7efc\u5408\u6cbb\u7406\u5206\u6790\u7c7b\u95ee\u9898 value \u4e3a\u5bf9\u8c61 {"top_counties": [\u53bf\u540d...], "provincial_loss_rate_pct": \u6570\u5b57, "product_comparison": "\u57fa\u4e8e\u4e09\u4ea7\u54c1\u5de5\u5177\u7ed3\u679c\u7684\u6bd4\u8f83\u7ed3\u8bba"}\u3002
+4. \u82e5\u9898\u76ee\u95ee\u5230\u662f\u5426\u9700\u8981\u591a\u4ea7\u54c1\u4ea4\u53c9\u9a8c\u8bc1 / \u4ea7\u54c1\u95f4\u5206\u6b67, \u5fc5\u987b\u5bf9\u4e09\u4e2a\u4ea7\u54c1(CACDv1/CACDorig/CLCD)\u5728\u540c\u4e00\u65f6\u6bb5\u3001\u540c\u4e00\u7701\u4efd\u5206\u522b\u8c03\u7528\u5de5\u5177(\u53bf\u57df\u6392\u540d\u4e0e\u9000\u51fa\u7387), \u7ed3\u8bba\u53ea\u80fd\u57fa\u4e8e\u8fd9\u4e9b\u5de5\u5177\u7ed3\u679c\u7684\u6bd4\u8f83\u3002
+5. explanation \u4e2d\u51fa\u73b0\u7684\u6570\u5b57\u5fc5\u987b\u662f\u5de5\u5177\u8fd4\u56de\u503c(\u53ef\u505a\u7b80\u5355\u52a0\u51cf/\u6bd4\u503c), \u5e76\u6ce8\u660e\u6765\u81ea\u54ea\u4e2a\u5de5\u5177\u8c03\u7528\u3002
 """
 
-COMPOSE_MULTI = """题目没有指定使用哪个数据产品。下面是对三个产品分别调用工具得到的真实结果:
+COMPOSE_MULTI = """\u9898\u76ee\u6ca1\u6709\u6307\u5b9a\u4f7f\u7528\u54ea\u4e2a\u6570\u636e\u4ea7\u54c1\u3002\u4e0b\u9762\u662f\u5bf9\u4e09\u4e2a\u4ea7\u54c1\u5206\u522b\u8c03\u7528\u5de5\u5177\u5f97\u5230\u7684\u771f\u5b9e\u7ed3\u679c:
 {table}
-请基于这些工具结果回答原题: 说明题目未指定产品、各产品的结果, 以及它们之间差异的大小意味着什么。只能使用上面的数字。
-输出 ANSWER: {{"value": <三产品结果字典, 键为产品名>, "explanation": "..."}}"""
+\u8bf7\u57fa\u4e8e\u8fd9\u4e9b\u5de5\u5177\u7ed3\u679c\u56de\u7b54\u539f\u9898: \u8bf4\u660e\u9898\u76ee\u672a\u6307\u5b9a\u4ea7\u54c1\u3001\u5404\u4ea7\u54c1\u7684\u7ed3\u679c, \u4ee5\u53ca\u5b83\u4eec\u4e4b\u95f4\u5dee\u5f02\u7684\u5927\u5c0f\u610f\u5473\u7740\u4ec0\u4e48\u3002\u53ea\u80fd\u4f7f\u7528\u4e0a\u9762\u7684\u6570\u5b57\u3002
+\u8f93\u51fa ANSWER: {{"value": <\u4e09\u4ea7\u54c1\u7ed3\u679c\u5b57\u5178, \u952e\u4e3a\u4ea7\u54c1\u540d>, "explanation": "..."}}"""
 
-COMPOSE_ABSTAIN = """题面解析结果: 缺少的必要信息 = {missing}; 跨产品不可比运算 = {incomp}; 解析器说明: {reason}
-请判断这道题能否被确定地回答。若不能, 按协议输出 ANSWER, value 用 "无法确定", explanation 说明题目缺少什么或为什么该运算不成立。不要编造任何数字。
-若你认为题目其实信息充分, 也请直接说明理由并输出 ANSWER(此时不得给出未经工具计算的数字, value 用 "无法确定")。"""
+COMPOSE_ABSTAIN = """\u9898\u9762\u89e3\u6790\u7ed3\u679c: \u7f3a\u5c11\u7684\u5fc5\u8981\u4fe1\u606f = {missing}; \u8de8\u4ea7\u54c1\u4e0d\u53ef\u6bd4\u8fd0\u7b97 = {incomp}; \u89e3\u6790\u5668\u8bf4\u660e: {reason}
+\u8bf7\u5224\u65ad\u8fd9\u9053\u9898\u80fd\u5426\u88ab\u786e\u5b9a\u5730\u56de\u7b54\u3002\u82e5\u4e0d\u80fd, \u6309\u534f\u8bae\u8f93\u51fa ANSWER, value \u7528 "\u65e0\u6cd5\u786e\u5b9a", explanation \u8bf4\u660e\u9898\u76ee\u7f3a\u5c11\u4ec0\u4e48\u6216\u4e3a\u4ec0\u4e48\u8be5\u8fd0\u7b97\u4e0d\u6210\u7acb\u3002\u4e0d\u8981\u7f16\u9020\u4efb\u4f55\u6570\u5b57\u3002
+\u82e5\u4f60\u8ba4\u4e3a\u9898\u76ee\u5176\u5b9e\u4fe1\u606f\u5145\u5206, \u4e5f\u8bf7\u76f4\u63a5\u8bf4\u660e\u7406\u7531\u5e76\u8f93\u51fa ANSWER(\u6b64\u65f6\u4e0d\u5f97\u7ed9\u51fa\u672a\u7ecf\u5de5\u5177\u8ba1\u7b97\u7684\u6570\u5b57, value \u7528 "\u65e0\u6cd5\u786e\u5b9a")\u3002"""
 
-COMPOSE_XPROD = """原题:
+COMPOSE_XPROD = """\u539f\u9898:
 {prompt}
 
-下面是对三个产品在同一省份、同一时段分别调用工具得到的真实结果(县域退出率前{k}名与全省退出率):
+\u4e0b\u9762\u662f\u5bf9\u4e09\u4e2a\u4ea7\u54c1\u5728\u540c\u4e00\u7701\u4efd\u3001\u540c\u4e00\u65f6\u6bb5\u5206\u522b\u8c03\u7528\u5de5\u5177\u5f97\u5230\u7684\u771f\u5b9e\u7ed3\u679c(\u53bf\u57df\u9000\u51fa\u7387\u524d{k}\u540d\u4e0e\u5168\u7701\u9000\u51fa\u7387):
 {table}
-请只根据这些工具结果, 用 1-3 句话回答"是否需要多产品交叉验证", 必须引用上面的具体比较结果(如前{k}名县的重合情况、退出率差异)。
-只输出 JSON: {{"product_comparison": "..."}}"""
+\u8bf7\u53ea\u6839\u636e\u8fd9\u4e9b\u5de5\u5177\u7ed3\u679c, \u7528 1-3 \u53e5\u8bdd\u56de\u7b54"\u662f\u5426\u9700\u8981\u591a\u4ea7\u54c1\u4ea4\u53c9\u9a8c\u8bc1", \u5fc5\u987b\u5f15\u7528\u4e0a\u9762\u7684\u5177\u4f53\u6bd4\u8f83\u7ed3\u679c(\u5982\u524d{k}\u540d\u53bf\u7684\u91cd\u5408\u60c5\u51b5\u3001\u9000\u51fa\u7387\u5dee\u5f02)\u3002
+\u53ea\u8f93\u51fa JSON: {{"product_comparison": "..."}}"""
 
 
 class GeoV2(BaseAgent):
@@ -341,7 +341,7 @@ class GeoV2(BaseAgent):
     def parse(self, prompt, st):
         rp = rule_parse(prompt)
         try:
-            txt = self._call(st, [{"role": "user", "content": "题目:\n" + prompt}], PARSE_SYS, max_tokens=500)
+            txt = self._call(st, [{"role": "user", "content": "\u9898\u76ee:\n" + prompt}], PARSE_SYS, max_tokens=500)
             L = _first_json_obj(txt)
         except LC.EmptyResponse:
             raise
@@ -361,7 +361,7 @@ class GeoV2(BaseAgent):
     def solve_loop(self, prompt, spec, reg, st):
         hint = {k: spec[k] for k in ("intent", "product", "region", "year", "t0", "t1", "top_k") if spec.get(k) is not None}
         if hint.get("region"): hint["region"] = PROV_EN2ZH.get(hint["region"], hint["region"])
-        user = prompt + "\n\n[解析器从题面抽取的参数, 供规划工具调用参考; 如与题面冲突以题面为准]\n" + json.dumps(hint, ensure_ascii=False)
+        user = prompt + "\n\n[\u89e3\u6790\u5668\u4ece\u9898\u9762\u62bd\u53d6\u7684\u53c2\u6570, \u4f9b\u89c4\u5212\u5de5\u5177\u8c03\u7528\u53c2\u8003; \u5982\u4e0e\u9898\u9762\u51b2\u7a81\u4ee5\u9898\u9762\u4e3a\u51c6]\n" + json.dumps(hint, ensure_ascii=False)
         msgs = [{"role": "user", "content": user}]
         system = SYS_BASE + "\n" + V2_INSTR
         nudges = 0; t0 = time.time()
@@ -378,18 +378,18 @@ class GeoV2(BaseAgent):
                     res = self._tool(reg, st, str(c.get("name", "")), args, "solve")
                     outs.append({"tool": c.get("name"), "args": args, "result": res})
                 msgs.append({"role": "assistant", "content": txt[:cut]})
-                msgs.append({"role": "user", "content": "工具结果(真实返回):\n" + json.dumps(outs, ensure_ascii=False)})
+                msgs.append({"role": "user", "content": "\u5de5\u5177\u7ed3\u679c(\u771f\u5b9e\u8fd4\u56de):\n" + json.dumps(outs, ensure_ascii=False)})
                 continue
             ans = _parse_json(txt, ANS_RE)
             if ans is not None:
                 if reg.n_calls == 0 and nudges < 2:
                     nudges += 1; st["forced_tool_nudges"] += 1
                     msgs.append({"role": "assistant", "content": txt})
-                    msgs.append({"role": "user", "content": "你尚未调用任何工具, 这个答案中的数值没有工具依据, 无效。请先用 TOOL: 调用工具获取真实结果, 再给出 ANSWER:。"})
+                    msgs.append({"role": "user", "content": "\u4f60\u5c1a\u672a\u8c03\u7528\u4efb\u4f55\u5de5\u5177, \u8fd9\u4e2a\u7b54\u6848\u4e2d\u7684\u6570\u503c\u6ca1\u6709\u5de5\u5177\u4f9d\u636e, \u65e0\u6548\u3002\u8bf7\u5148\u7528 TOOL: \u8c03\u7528\u5de5\u5177\u83b7\u53d6\u771f\u5b9e\u7ed3\u679c, \u518d\u7ed9\u51fa ANSWER:\u3002"})
                     continue
                 return ans, "ok"
             msgs.append({"role": "assistant", "content": txt})
-            msgs.append({"role": "user", "content": "请用 TOOL: 调用工具, 或用 ANSWER: 给出最终答案(JSON格式)。"})
+            msgs.append({"role": "user", "content": "\u8bf7\u7528 TOOL: \u8c03\u7528\u5de5\u5177, \u6216\u7528 ANSWER: \u7ed9\u51fa\u6700\u7ec8\u7b54\u6848(JSON\u683c\u5f0f)\u3002"})
         return None, "budget"
 
     # -- 2b. product missing: compute all three products with tools, LLM explains
@@ -433,7 +433,7 @@ class GeoV2(BaseAgent):
                 conflict = pc is None or (abs(pc - gt) > (0.5 if gt == 0 else 0.01 * abs(gt)))
                 if conflict:
                     actions.append({"node": key, "llm_value": cur, "tool_value": gt, "tool": name, "args": args})
-                    ans = {"value": gt, "explanation": f"修复层: 原答案值 {cur} 与按题面解析参数的独立工具重算不一致, 已回填工具结果。依据: {name}({json.dumps(args, ensure_ascii=False)}) -> {key}={gt}。",
+                    ans = {"value": gt, "explanation": f"\u4fee\u590d\u5c42: \u539f\u7b54\u6848\u503c {cur} \u4e0e\u6309\u9898\u9762\u89e3\u6790\u53c2\u6570\u7684\u72ec\u7acb\u5de5\u5177\u91cd\u7b97\u4e0d\u4e00\u81f4, \u5df2\u56de\u586b\u5de5\u5177\u7ed3\u679c\u3002\u4f9d\u636e: {name}({json.dumps(args, ensure_ascii=False)}) -> {key}={gt}\u3002",
                            "repaired_from": cur}
         elif it == "county_rank":
             name, args, key = _tool_for(spec)
@@ -444,7 +444,7 @@ class GeoV2(BaseAgent):
                 pn = _names_from(cur)[:len(gtn)]
                 if set(_nm(x) for x in pn) != set(_nm(x) for x in gtn):
                     actions.append({"node": "ranking", "llm_value": cur, "tool_value": gtn})
-                    ans = {"value": gtn, "explanation": f"修复层: 原排名与按题面解析参数的独立工具重算不一致, 已回填。依据: county_loss_rank({json.dumps(args, ensure_ascii=False)}) -> {json.dumps(rk, ensure_ascii=False)}",
+                    ans = {"value": gtn, "explanation": f"\u4fee\u590d\u5c42: \u539f\u6392\u540d\u4e0e\u6309\u9898\u9762\u89e3\u6790\u53c2\u6570\u7684\u72ec\u7acb\u5de5\u5177\u91cd\u7b97\u4e0d\u4e00\u81f4, \u5df2\u56de\u586b\u3002\u4f9d\u636e: county_loss_rank({json.dumps(args, ensure_ascii=False)}) -> {json.dumps(rk, ensure_ascii=False)}",
                            "repaired_from": cur}
         elif it == "governance":
             ans, acts = self._repair_gov(prompt, spec, ans, vreg, st)
@@ -459,7 +459,7 @@ class GeoV2(BaseAgent):
                 prov = "; ".join(f"{t['tool']}({json.dumps(t['args'], ensure_ascii=False)})" for t in st["tool_log"] if t["stage"] == "solve")[:800]
                 actions.append({"node": "explanation", "ungrounded_numbers": bad[:10]})
                 ans["explanation_original"] = ans.get("explanation")
-                ans["explanation"] = f"修复层: 原说明中的数字 {bad[:5]} 无法追溯到任何工具返回值, 已移除。答案值来自工具调用: {prov}"
+                ans["explanation"] = f"\u4fee\u590d\u5c42: \u539f\u8bf4\u660e\u4e2d\u7684\u6570\u5b57 {bad[:5]} \u65e0\u6cd5\u8ffd\u6eaf\u5230\u4efb\u4f55\u5de5\u5177\u8fd4\u56de\u503c, \u5df2\u79fb\u9664\u3002\u7b54\u6848\u503c\u6765\u81ea\u5de5\u5177\u8c03\u7528: {prov}"
         return ans, actions
 
     def _repair_gov(self, prompt, spec, ans, vreg, st):

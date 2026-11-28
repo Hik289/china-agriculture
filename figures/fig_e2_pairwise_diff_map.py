@@ -1,4 +1,4 @@
-"""E2: 两组两两产品差异地图 (CACD两版本差异; CACD-v1 vs CLCD差异), 2020年, 1km网格."""
+"""Map differences between the two CACD releases and between the revised CACD release and CLCD."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -52,19 +52,19 @@ prov = gpd.read_file(f"{BASE}/boundary/prov_4_adm1.gpkg", engine="pyogrio")
 extent = [left, right, bottom, top]
 
 fig, axes = plt.subplots(1, 2, figsize=(12.0, 6.2))
-titles = ["(a) |CACD-v1 − CACD原版| 耕地占比差", "(b) |CACD-v1 − CLCD| 耕地占比差"]
+titles = ['(a) Updated vs. original CACD', '(b) Updated CACD vs. CLCD']
 for ax, diff, title in zip(axes, [diff_vo, diff_vc], titles):
     im = ax.imshow(diff, extent=extent, origin='upper', cmap='magma_r', vmin=0, vmax=90)
     prov.boundary.plot(ax=ax, color='#00BFFF', linewidth=0.8, zorder=5)
     ax.set_xticks([]); ax.set_yticks([])
-    fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label="占比差 (百分点)")
+    fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label='Absolute difference (percentage points)')
     ax.set_title(title, fontsize=10.5)
 for ax in axes:
     add_north_arrow(ax, location=(0.90, 0.90), size=0.07)
     add_scalebar(ax, length_km=150, location=(0.05, 0.05))
-data_year_note(axes[0], "2020, 1km网格")
+data_year_note(axes[0], '2020, 1 km grid')
 basemap_note(axes[0], location=(0.02, 0.95))
-fig.suptitle("两两产品耕地占比差异地图 (2020)", fontsize=12, y=1.0)
+fig.suptitle('Pairwise cropland fraction differences (2020)', fontsize=12, y=1.0)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e2_pairwise_disagreement_map")
 plt.close(fig)

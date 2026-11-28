@@ -1,5 +1,4 @@
-"""E3 v2: 县域耕地退出率分级设色图 (CACD-v1, 2010-2020). 规范见 mapstyle_v2.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Render a county-level map of 2010–2020 cropland loss rates."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -36,10 +35,10 @@ M.add_scalebar(ax, km=200)
 M.add_scs_inset(ax)
 
 sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
-M.add_cbar(fig, [1.6 / W, 1.25 / H, 6.4 / W, 0.28 / H], sm, "2010–2020 耕地退出率 (%)，上限 ≥60",
+M.add_cbar(fig, [1.6 / W, 1.25 / H, 6.4 / W, 0.28 / H], sm, 'Cropland loss rate (%, capped at 60)',
            extend="max", ticks=bounds, ticklabels=[str(b) for b in bounds[:-1]] + ["≥60"])
 if g["loss"].isna().any():
-    fig.legend(handles=M.legend_patches([("无数据", "#BDBDBD")]), loc="lower left",
+    fig.legend(handles=M.legend_patches([('No data', "#BDBDBD")]), loc="lower left",
                bbox_to_anchor=(8.6 / W, 1.05 / H), frameon=False, handlelength=1.2)
-M.data_note(fig, "数据：CACD-v1，2010—2020 年；县级单元 GADM 4.1 ADM3（n=297）")
+M.data_note(fig, 'Data: CACD-v1 (2010–2020); 297 GADM 4.1 ADM3 units.')
 M.save(fig, "e3_county_lossrate_choropleth")

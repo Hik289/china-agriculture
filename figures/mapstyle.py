@@ -1,11 +1,10 @@
-"""地图合规元素: 比例尺, 指北针, 图例, 数据年份标注. 边界=GADM 4.1(项目计算全程使用的权威边界,
-与数据探索报告一致); 色盲友好配色(避免纯红绿对比)."""
+"""Draw common map annotations over the GADM study-area boundaries."""
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import numpy as np
 
 def add_scalebar(ax, length_km=100, location=(0.08, 0.06), color='black'):
-    """简易比例尺(经纬度图, 按当前纬度估算 km/度)."""
+    """Simple scale (latitude map, km/degree by current latitude)."""
     xlim = ax.get_xlim(); ylim = ax.get_ylim()
     lat_mid = (ylim[0]+ylim[1])/2
     km_per_deg_lon = 111.32 * np.cos(np.radians(lat_mid))
@@ -33,6 +32,6 @@ def data_year_note(ax, text, location=(0.02, 0.02)):
             bbox=dict(boxstyle='round,pad=0.22', facecolor='white', edgecolor='#999999', alpha=0.92))
 
 def basemap_note(ax, location=(0.02, 0.98)):
-    ax.text(location[0], location[1], "边界: GADM 4.1 (ADM1/ADM3)", transform=ax.transAxes,
+    ax.text(location[0], location[1], 'Boundaries: GADM 4.1 (ADM1/ADM3)', transform=ax.transAxes,
             fontsize=6.3, ha='left', va='top', color='#222222', fontweight='bold', zorder=25,
             bbox=dict(boxstyle='round,pad=0.2', facecolor='white', edgecolor='#999999', alpha=0.92))

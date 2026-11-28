@@ -1,20 +1,10 @@
-"""mapstyle_v2 — 期刊制图统一规范 (v2 地图公共模块).
+"""Shared cartographic settings for the study-area maps.
 
-规范要点
-- 投影: Albers 等积圆锥, 中央经线 110°E, 标准纬线 20°N / 30°N (WGS84).
-- 栅格: rasterio/GDAL 重投影; 类别数据 = 最近邻, 连续数据 = 双线性.
-- 掩膜: 数据按四省并集 (boundary/prov_4_adm1.gpkg) 掩膜; 同一张图各面板范围一致 = 四省范围外扩 3%.
-- 底色: 邻省 (GADM 4.1 ADM1) 浅灰, 境外陆地 (Natural Earth 50m) 更浅灰, 海洋浅蓝灰.
-- 经纬网: pyproj 生成, 2°/4° 间隔, 沿图框标注度数, 浅灰细线.
-- 省界深灰中等线宽, 县界更细更浅; 不使用青色.
-- 每个面板有比例尺与指北针 (指北针按当地子午线收敛角旋转).
-- 字体 Noto Sans CJK SC; 正文 >= 8 pt, 注记 >= 7 pt; 多面板图通栏 17.5 cm.
-- 类别配色 Okabe-Ito; 连续变量感知均匀色带.
-
-南海诸岛附图
-- 数据: 阿里云 DataV 全国边界 (boundary/china_full_datav.json;
-  缺失时自动从 https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json 下载), 取 adcode="100000_JD" 要素.
-- !!! 此附图仅为示意, 投稿时替换为国家标准地图服务 (自然资源部标准地图服务系统) 带审图号的底图。 !!!
+The Albers equal-area projection uses 110°E as its central meridian and 20°N and
+30°N as standard parallels. GADM 4.1 marks the provincial boundaries, and Natural
+Earth 1:50m supplies the background land layer. Categorical and continuous rasters
+use nearest-neighbor and bilinear resampling, respectively, unless a script specifies
+otherwise. The optional illustrative inset uses the public DataV boundary file.
 """
 import os, json, shutil, urllib.request
 from functools import lru_cache
@@ -63,10 +53,10 @@ def inv(x, y):
 
 CM = 1 / 2.54
 FULL_W_CM = 17.5
-FS_BODY = 8.0   # 正文 (标题/图例/色带标题)
-FS_NOTE = 7.0   # 注记 (经纬度/比例尺/附图)
+FS_BODY = 8.0   # Text (title/typographical/colour band title)
+FS_NOTE = 7.0   # Note (latitude/scale/charted)
 
-# ---------------- 颜色 ----------------
+# - - - - Colours - - -
 C = dict(ocean="#D6E2EB", neighbor="#E1E1E1", foreign="#EEEEEE", land4="#FFFFFF",
          prov_edge="#404040", county_edge="#ADADAD", neighbor_edge="#FFFFFF",
          grat="#B0B0B0", frame="#333333", nodata="#FFFFFF", nonCrop="#EAE4CF",
@@ -74,12 +64,12 @@ C = dict(ocean="#D6E2EB", neighbor="#E1E1E1", foreign="#EEEEEE", land4="#FFFFFF"
 OKABE = dict(orange="#E69F00", sky="#56B4E9", green="#009E73", yellow="#F0E442",
              blue="#0072B2", vermillion="#D55E00", purple="#CC79A7", black="#000000", grey="#999999")
 
-PROV_ZH = {"Guangdong": "广东", "Guangxi": "广西", "Hainan": "海南", "Jiangxi": "江西"}
+PROV_ZH = {"Guangdong": 'Guangdong', "Guangxi": 'Guangxi', "Hainan": 'Hainan', "Jiangxi": 'Jiangxi'}
 PROV_LBL = {"Guangxi": (108.3, 23.75), "Guangdong": (113.6, 24.15),
             "Jiangxi": (115.75, 27.75), "Hainan": (109.8, 19.15)}
 
 
-# ---------------- 字体 ----------------
+# - - - - Fonts - - -
 def setup_style():
     for f in ("NotoSansCJKsc-Regular.otf", "NotoSansCJKsc-Bold.otf"):
         p = f"{FONT_DIR}/{f}"
@@ -115,7 +105,7 @@ def setup_style():
     })
 
 
-# ---------------- 边界数据 ----------------
+# - - - Border data - - -
 @lru_cache(None)
 def prov4():
     g = gpd.read_file(f"{BND}/prov_4_adm1.gpkg", engine="pyogrio").to_crs(ALB)
@@ -169,7 +159,7 @@ def _ne():
 
 @lru_cache(None)
 def foreign():
-    """境外陆地 (Natural Earth 50m), 不含中国; 港澳台按中国陆地颜色绘制 (见 cn_extra)."""
+    """(b) Hong Kong Ado-Tai is painted in Chinese land colours (see cn_extra)."""
     cp = f"{CACHE}/foreign_alb.gpkg"
     if os.path.exists(cp):
         return gpd.read_file(cp, engine="pyogrio")
@@ -191,7 +181,7 @@ def ensure_datav():
 
 @lru_cache(None)
 def datav():
-    """返回 (中国省级陆地, 九段线 100000_JD) — Albers. 仅用于南海诸岛示意附图."""
+    """Return (China Provincial Land, 9 Lines 100,000_JD) — Alberts."""
     g = gpd.read_file(ensure_datav(), engine="pyogrio")
     g["adcode"] = g["adcode"].astype(str)
     jd = g[g["adcode"] == "100000_JD"].to_crs(ALB)
@@ -202,7 +192,7 @@ def datav():
     return land, jd
 
 
-# ---------------- 范围与栅格网格 ----------------
+# - - - Scope and grids - - -
 @lru_cache(None)
 def map_extent(pad=0.03):
     xmin, ymin, xmax, ymax = prov4().total_bounds
@@ -223,7 +213,7 @@ def lonlat_box_extent(lon0, lon1, lat0, lat1, n=100):
 
 
 def make_grid(res, ext=None):
-    """返回 (transform, (h, w), extent) — 覆盖 ext 的 Albers 规则网格 (res 米)."""
+    """returns (transform, (h, w), extant) - an Albers rule grid that covers extras (resm)."""
     x0, x1, y0, y1 = ext or map_extent()
     x0 = np.floor(x0 / res) * res; y1 = np.ceil(y1 / res) * res
     w = int(np.ceil((x1 - x0) / res)); h = int(np.ceil((y1 - y0) / res))
@@ -232,12 +222,12 @@ def make_grid(res, ext=None):
 
 
 def prov_mask(tr, shape):
-    """True = 四省范围内 (像元中心落入四省并集)."""
+    """True = Four Provinces."""
     return features.geometry_mask([prov4_union()], out_shape=shape, transform=tr, invert=True)
 
 
 def warp_file(path, tr, shape, resampling, src_nodata=None, dst_nodata=None, dtype=None):
-    """从文件直接重投影到 Albers 网格. 类别数据用 Resampling.nearest, 连续数据用 Resampling.bilinear."""
+    """Re-project directly from file to Albers grid. Category data for Resampling.nearest, continuous data for Resampling.bilinear."""
     with rasterio.open(path) as s:
         nd = s.nodata if src_nodata is None else src_nodata
         dt = dtype or s.dtypes[0]
@@ -255,7 +245,7 @@ def warp_array(arr, src_tr, src_crs, tr, shape, resampling, src_nodata=None, dst
     return out
 
 
-# ---------------- 底图与叠加层 ----------------
+# - - - - - The base chart and super-layer - - -
 def base_map(ax, ext=None, land4=True):
     ext = ext or map_extent()
     ax.set_facecolor(C["ocean"])
@@ -299,7 +289,7 @@ def add_prov_labels(ax, fs=FS_BODY, which=None, override=None):
 
 def add_graticule(ax, step=2, lon_labels=True, lat_labels=True, lon_range=(96, 128), lat_range=(10, 36),
                   fs=FS_NOTE, lw=0.35, decimals=0):
-    """pyproj 生成经纬网; 经度标注在下图框, 纬度标注在左图框."""
+    """Pyproj generates longitude grids; longitude marks are in the following frame, latitudes are in the left frame."""
     x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
     lats_d = np.linspace(lat_range[0], lat_range[1], 400)
     lons_d = np.linspace(lon_range[0], lon_range[1], 400)
@@ -332,7 +322,7 @@ def add_graticule(ax, step=2, lon_labels=True, lat_labels=True, lon_range=(96, 1
 
 
 def add_scalebar(ax, km=200, loc=(0.04, 0.045), fs=FS_NOTE, h_frac=0.012, compact=False):
-    """分段比例尺 (Albers 等积投影, 标准纬线间尺度误差 < 1%). compact=True 用于小面板 (单段 + "N km")."""
+    """Part scale (Albers, etc., < 1% error in the standard latitude scale). Compact=True for small panel (single + "N km"."""
     x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
     L = km * 1000.0
     bx = x0 + loc[0] * (x1 - x0); by = y0 + loc[1] * (y1 - y0)
@@ -353,7 +343,7 @@ def add_scalebar(ax, km=200, loc=(0.04, 0.045), fs=FS_NOTE, h_frac=0.012, compac
 
 
 def add_north(ax, loc=(0.065, 0.80), size=0.085, fs=FS_BODY):
-    """指北针, 按所在位置的子午线方向旋转 (Albers 子午线收敛)."""
+    """Point the northerly needle, rotated in the direction of the sub-middle at the location."""
     x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
     px = x0 + loc[0] * (x1 - x0); py = y0 + loc[1] * (y1 - y0)
     lon, lat = inv(px, py)
@@ -373,8 +363,8 @@ SCS_BOX = (105, 125, 3, 25)
 
 
 def add_scs_inset(ax, width_frac=0.22, pad=0.012, corner="lr", fs=FS_NOTE, rect=None):
-    """右下角南海诸岛附图 (DataV; 九段线 adcode=100000_JD).
-    !!! 此附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。 !!!"""
+    """The islands of the South China Sea at the lower right corner are shown with maps (DataV; nine lines adcode=100,000_JD).
+    The South China Sea inset is illustrative. Use an approved official basemap for publication."""
     ext, _ = lonlat_box_extent(*SCS_BOX)
     ar = (ext[1] - ext[0]) / (ext[3] - ext[2])
     fig = ax.figure
@@ -397,7 +387,7 @@ def add_scs_inset(ax, width_frac=0.22, pad=0.012, corner="lr", fs=FS_NOTE, rect=
     iax.set_xticks([]); iax.set_yticks([])
     for s in iax.spines.values():
         s.set_visible(True); s.set_linewidth(0.6); s.set_color("#333333")
-    iax.text(0.95, 0.04, "南海诸岛", transform=iax.transAxes, ha="right", va="bottom", fontsize=fs, zorder=5,
+    iax.text(0.95, 0.04, 'South China Sea inset', transform=iax.transAxes, ha="right", va="bottom", fontsize=fs, zorder=5,
              path_effects=[pe.withStroke(linewidth=1.6, foreground=C["ocean"])])
     return iax
 
@@ -475,14 +465,14 @@ def cache_npz(name, fn):
     return d
 
 
-# ---------------- 耕地产品类别栅格 (显示用) ----------------
+# - - - - The farm product category grid (demonstrated) - - -
 PRODUCTS = {"CACDv1": {"cv": 1, "nd": 3}, "CACDorig": {"cv": 1, "nd": 255}, "CLCD": {"cv": 1, "nd": 0}}
-PROD_ZH = {"CACDv1": "CACD-v1", "CACDorig": "CACD 原版", "CLCD": "CLCD"}
+PROD_ZH = {"CACDv1": "CACD-v1", "CACDorig": 'Original CACD', "CLCD": "CLCD"}
 CROP = f"{BASE}/crop"
 
 
 def read_decimated(path, target_res_m):
-    """以 GDAL 最近邻抽稀读取 (抽稀后分辨率约为目标网格的 1/2), 返回 (arr, transform, crs)."""
+    """Read it in GDAL's nearest neighbourhood (with a rare resolution of about 1/2 of the target grid), returns (arr, transform, crs)."""
     with rasterio.open(path) as s:
         src_m = s.res[0] * (111320.0 if s.crs.is_geographic else 1.0)
         f = max(1, int(target_res_m / 2.0 / src_m))
@@ -493,7 +483,7 @@ def read_decimated(path, target_res_m):
 
 
 def class_grid(raw, nd, cv, tr, shape, src_tr, src_crs):
-    """最近邻重投影后分类: 0=四省外, 1=耕地, 2=非耕地, 3=无观测. 四省掩膜按像元中心."""
+    """Recent re-projected classification: 0 = outside four provinces, 1 = arable land, 2 = non-arable land, 3 = no observations. 4 voivodship masked by metacent centre."""
     out = warp_array(raw, src_tr, src_crs, tr, shape, Resampling.nearest, src_nodata=None, dst_nodata=nd)
     m = prov_mask(tr, shape)
     cls = np.zeros(shape, np.uint8)

@@ -7,8 +7,8 @@ CFG.setup_paths()
 import json, re, copy
 BASE=CFG.EVAL_DIR + "/results"
 cases=json.load(open(f"{BASE}/e4_cases.json"))
-NOTE={"n1_load_t0":"载入期初栅格","n2_load_t1":"载入期末栅格","n3_valid":"两期有效观测范围求交",
-      "n4_change":"变化识别","n5_aggregate":"面积聚合","n6_loss_rate":"退出率=loss/base"}
+NOTE={"n1_load_t0":"\u8f7d\u5165\u671f\u521d\u6805\u683c","n2_load_t1":"\u8f7d\u5165\u671f\u672b\u6805\u683c","n3_valid":"\u4e24\u671f\u6709\u6548\u89c2\u6d4b\u8303\u56f4\u6c42\u4ea4",
+      "n4_change":"\u53d8\u5316\u8bc6\u522b","n5_aggregate":"\u9762\u79ef\u805a\u5408","n6_loss_rate":"\u9000\u51fa\u7387=loss/base"}
 def clean_params(c,nid):
     p=c["product"]
     return {"n1_load_t0":{"product":p,"year":c["t0"],"region":c["province"]},

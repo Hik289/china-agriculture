@@ -1,4 +1,4 @@
-"""共享学术风格配置. 色盲友好 (Okabe-Ito / IBM)."""
+"""Shared figure typography and colorblind-friendly plotting palettes."""
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
@@ -49,15 +49,15 @@ C_PRODUCT = {
     'CACDv1': '#0072B2',
     'CACD-v1': '#0072B2',
     'CACDorig': '#E69F00',
-    'CACD原版': '#E69F00',
-    'CACD 原版': '#E69F00',
+    'CACD\u539f\u7248': '#E69F00',
+    'CACD \u539f\u7248': '#E69F00',
     'CLCD': '#009E73',
 }
 C_PROVINCE = {
-    'Hainan': '#0072B2', '海南': '#0072B2',
-    'Guangdong': '#D55E00', '广东': '#D55E00',
-    'Jiangxi': '#009E73', '江西': '#009E73',
-    'Guangxi': '#CC79A7', '广西': '#CC79A7',
+    'Hainan': '#0072B2', '\u6d77\u5357': '#0072B2',
+    'Guangdong': '#D55E00', '\u5e7f\u4e1c': '#D55E00',
+    'Jiangxi': '#009E73', '\u6c5f\u897f': '#009E73',
+    'Guangxi': '#CC79A7', '\u5e7f\u897f': '#CC79A7',
 }
 SEQ5 = ['#0072B2','#E69F00','#009E73','#D55E00','#CC79A7']
 OKABE_ITO = ['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999']

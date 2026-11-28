@@ -1,8 +1,4 @@
-"""E3 v2: 城镇扩张 — CLCD 耕地(1)→不透水面(8) 2010→2020. 规范见 mapstyle_v2.
-(a) 四省全图 (CLCD 原生 Albers lon_0=105 -> 统一 Albers lon_0=110, 最近邻), 珠三角框 (112.7–114.6°E, 22.3–23.7°N);
-    为在全省尺度可见, 显示网格 1 km: 网格内若有转化像元即标为"转化" (由 30 m 最近邻抽样至 ~250 m 后取 max 聚合).
-(b) 珠三角局部 (100 m 显示网格, 由 30 m 最近邻抽样), 标出广州、深圳, 加经纬网.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Map cropland-to-impervious transitions in CLCD from 2010 to 2020."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -46,7 +42,7 @@ def _full():
     out = np.zeros(tr_any.shape, np.uint8)
     out[val] = 1; out[tr_any] = 2; out[nod] = 3
     from rasterio.transform import from_origin
-    out[~M.prov_mask(from_origin(tr.c, tr.f, FINE * AGG, FINE * AGG), out.shape)] = 0   # 1 km 格中心不在四省内 -> 不显示
+    out[~M.prov_mask(from_origin(tr.c, tr.f, FINE * AGG, FINE * AGG), out.shape)] = 0   # 1 km grid is not in the 4th province - > Not shown
     return {"cls": out}
 
 
@@ -79,17 +75,17 @@ M.add_prov_labels(ax, override={"Guangdong": (115.5, 24.0)})
 M.add_north(ax)
 M.add_scalebar(ax, km=200)
 M.add_scs_inset(ax)
-# 珠三角框; 标签放在框外上方 (不压框线)
-M.add_lonlat_box(ax, *PRD, color=M.OKABE["blue"], lw=1.2, label="珠三角", label_lonlat=(113.65, 24.15),
+# bead triangle;labels placed above the frame (no pressure on the frame)
+M.add_lonlat_box(ax, *PRD, color=M.OKABE["blue"], lw=1.2, label='Pearl River Delta', label_lonlat=(113.65, 24.15),
                  fs=M.FS_BODY, ha="center", va="bottom")
-M.panel_label(ax, "(a) 四省耕地转建设用地（1 km 网格）")
+M.panel_label(ax, '(a) Cropland converted to built-up land (1 km)')
 
 bx = M.add_ax_cm(fig, 1.0 + aw + 0.9, BOT + ah - bh, bw, bh)
 M.base_map(bx, zext, land4=False)
 M.imshow_grid(bx, np.ma.masked_equal(zc, 0), zext, cmap=cmap, norm=norm)
 M.draw_bounds(bx, county=True, prov_lw=0.8, county_lw=0.3)
 M.add_graticule(bx, step=0.5, lon_range=(112, 115.5), lat_range=(21.5, 24.5), decimals=1)
-for name, lon, lat, dx, dy in [("广州", 113.264, 23.129, 0, 0.12), ("深圳", 114.058, 22.543, 0.05, 0.12)]:
+for name, lon, lat, dx, dy in [('Guangzhou', 113.264, 23.129, 0, 0.12), ('Shenzhen', 114.058, 22.543, 0.05, 0.12)]:
     px, py = M.fwd(lon, lat); tx, ty = M.fwd(lon + dx, lat + dy)
     bx.plot(px, py, marker="o", ms=4.5, mfc="white", mec="black", mew=1.0, zorder=13)
     bx.text(tx, ty, name, fontsize=M.FS_BODY, fontweight="bold", ha="center", va="bottom", zorder=13,
@@ -98,10 +94,10 @@ M.add_north(bx, loc=(0.92, 0.72), size=0.12)
 M.add_scalebar(bx, km=40, loc=(0.05, 0.06), h_frac=0.02)
 for s in bx.spines.values():
     s.set_color(M.OKABE["blue"]); s.set_linewidth(1.2)
-M.panel_label(bx, "(b) 珠三角局部（100 m 网格）")
+M.panel_label(bx, '(b) Pearl River Delta detail (100 m)')
 
-fig.legend(handles=M.legend_patches([("耕地→建设用地", COL[1]), ("其他有效区域", COL[0]), ("无观测", COL[2])]),
+fig.legend(handles=M.legend_patches([('Cropland to built-up land', COL[1]), ('Other valid cells', COL[0]), ('Unobserved', COL[2])]),
            loc="upper left", bbox_to_anchor=((1.0 + aw + 0.9) / W, (BOT + ah - bh - 0.5) / H), ncol=1,
            frameon=False, handlelength=1.3)
-M.data_note(fig, "数据：CLCD，2010→2020 年（耕地 → 不透水面）；(a) 1 km 网格内含转化即标注；(b) 100 m 最近邻抽样", y_cm=0.12)
+M.data_note(fig, 'Data: CLCD (2010–2020). (a) 1 km cells with any conversion to impervious cover; (b) 100 m nearest-neighbor display.', y_cm=0.12)
 M.save(fig, "e3_urban_expansion_map")

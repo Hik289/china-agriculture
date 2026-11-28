@@ -1,9 +1,4 @@
-"""E2 v2: (1) e2_product_disagreement_map — 三产品耕地占比 max−min (2020, 1 km);
-          (2) e2_pairwise_disagreement_map — |CACD-v1 − CACD原版| 与 |CACD-v1 − CLCD| (2020, 1 km).
-连续变量 -> 双线性重投影到 Albers; 四省掩膜; 共用色带 0–60, ≥60 用 extend 表示.
-两两差异: 30 m 产品 -> 1 km Albers 网格 (Resampling.average 计算耕地占比/有效占比, 有效占比 >0.5 才计入),
-原生网格先 10×10 块聚合 (~300 m) 再按面积平均重投影至 1 km Albers; 有效占比 >0.5 判定与 v1 一致.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Map agreement and pairwise differences in estimated cropland fractions on a 1 km grid."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -16,7 +11,7 @@ from rasterio.warp import Resampling, reproject
 
 WHICH = sys.argv[1] if len(sys.argv) > 1 else "both"
 VMAX = 60
-CMAP = mcolors.LinearSegmentedColormap.from_list("magma_r_t", plt.get_cmap("magma_r")(np.linspace(0.03, 0.92, 256)))  # 感知均匀; 高值深色
+CMAP = mcolors.LinearSegmentedColormap.from_list("magma_r_t", plt.get_cmap("magma_r")(np.linspace(0.03, 0.92, 256)))  # senses are even; high-value dark colours
 CMAP.set_over(plt.get_cmap("magma_r")(0.97))
 CMAP.set_bad(alpha=0)
 NORM = mcolors.Normalize(0, VMAX)
@@ -33,7 +28,7 @@ def three_prod():
 
 
 def frac(prod, year=2020):
-    """30 m 产品 -> 原生网格 10x10 块聚合 (~300 m 耕地/有效占比, numpy) -> Resampling.average 重投影到 1 km Albers."""
+    """30 m Product - > Original grid 10x10 block polymer (~300 m arable land/effective share, numbery) - >Resampling.average re-project to 1 km Alberts."""
     def _f():
         meta = M.PRODUCTS[prod]; B = 10
         with rasterio.open(f"{M.CROP}/{prod}_{year}_region.tif") as s:
@@ -59,7 +54,7 @@ NOOBS = "#BDBDBD"
 
 def frame(ax):
     M.base_map(ax, ext)
-    M.prov4_lines().plot(ax=ax, color=NOOBS, edgecolor="none", zorder=1.6)   # 四省内无共同观测 = 灰
+    M.prov4_lines().plot(ax=ax, color=NOOBS, edgecolor="none", zorder=1.6)   # No common observations in the four provinces = ash
 
 
 def deco(ax, lat_labels=True, scs=True, labels_override=None):
@@ -72,7 +67,7 @@ def deco(ax, lat_labels=True, scs=True, labels_override=None):
         M.add_scs_inset(ax)
 
 
-CB_LABEL = f"耕地占比差（百分点），上限 ≥{VMAX}"
+CB_LABEL = f"Cropland fraction difference (percentage points, capped at {VMAX})"
 
 if WHICH in ("both", "three"):
     d = three_prod()
@@ -84,11 +79,11 @@ if WHICH in ("both", "three"):
     frame(ax)
     im = M.imshow_grid(ax, d, ext, cmap=CMAP, norm=NORM)
     deco(ax)
-    M.add_cbar(fig, [1.3 / W, 1.25 / H, 7.0 / W, 0.28 / H], im, "三产品耕地占比差（max − min，百分点），上限 ≥60",
+    M.add_cbar(fig, [1.3 / W, 1.25 / H, 7.0 / W, 0.28 / H], im, 'Cropland fraction range (percentage points, capped at 60)',
                extend="max", ticks=TICKS, ticklabels=TL)
-    fig.legend(handles=M.legend_patches([("无共同观测", NOOBS)]), loc="center left", bbox_to_anchor=(8.75 / W, 1.39 / H),
+    fig.legend(handles=M.legend_patches([('No shared valid observation', NOOBS)]), loc="center left", bbox_to_anchor=(8.75 / W, 1.39 / H),
                frameon=False, handlelength=1.2)
-    M.data_note(fig, "数据：CACD-v1、CACD 原版、CLCD，2020 年；1 km 网格，仅三产品共同有效格", y_cm=0.12)
+    M.data_note(fig, 'Data: CACD-v1, original CACD, and CLCD (2020). Only 1 km cells valid in all products.', y_cm=0.12)
     M.save(fig, "e2_product_disagreement_map")
 
 if WHICH in ("both", "pair"):
@@ -104,14 +99,14 @@ if WHICH in ("both", "pair"):
     H = 2.25 + ah + 0.6
     fig = M.new_fig(W, H)
     axs = [M.add_ax_cm(fig, L, 2.25, aw, ah), M.add_ax_cm(fig, L + aw + g, 2.25, aw, ah)]
-    titles = ["(a) |CACD-v1 − CACD 原版|", "(b) |CACD-v1 − CLCD|"]
+    titles = ['(a) Updated vs. original CACD', "(b) |CACD-v1 − CLCD|"]
     for k, (ax, dd, t) in enumerate(zip(axs, (dvo, dvc), titles)):
         frame(ax)
         im = M.imshow_grid(ax, dd, ext, cmap=CMAP, norm=NORM)
         deco(ax, lat_labels=(k == 0), scs=True)
         M.panel_label(ax, t)
     M.add_cbar(fig, [(W / 2 - 4.0) / W, 1.2 / H, 8.0 / W, 0.28 / H], im, CB_LABEL, extend="max", ticks=TICKS, ticklabels=TL)
-    fig.legend(handles=M.legend_patches([("无共同观测", NOOBS)]), loc="center left", bbox_to_anchor=((W / 2 + 4.6) / W, 1.34 / H),
+    fig.legend(handles=M.legend_patches([('No shared valid observation', NOOBS)]), loc="center left", bbox_to_anchor=((W / 2 + 4.6) / W, 1.34 / H),
                frameon=False, handlelength=1.2)
-    M.data_note(fig, "数据：CACD-v1、CACD 原版、CLCD，2020 年；1 km 网格，仅两产品均有效（有效占比 >50%）的格", y_cm=0.12)
+    M.data_note(fig, 'Data: CACD-v1, original CACD, and CLCD (2020). Each pair requires over 50% valid coverage per 1 km cell.', y_cm=0.12)
     M.save(fig, "e2_pairwise_disagreement_map")

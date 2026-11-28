@@ -1,8 +1,4 @@
-"""E3 v2 (v4 口径): 1 km LISA HH 热点, CACD 家族(均值退出率) vs CLCD, BH-FDR q<0.05 (p_sim). 规范见 mapstyle_v2.
-数据: out/lisa1km_{CACDfam,CLCD}.npz; 数字以 out/supp_lisa_fdr.json 为准, 并与 out/supp_lineage_family.json 交叉核对
-(FDR: 交 1313 / 并 22362 / IoU 0.059; 未校正 IoU 0.080). 保留原脚本 assert.
-分类栅格在原 1 km 经纬度网格 (EPSG:4326) 上计算并计数, 仅显示时最近邻重投影至 Albers.
-南海诸岛附图仅为示意, 投稿时替换为国家标准地图服务带审图号的底图。"""
+"""Render the 1 km hotspot comparison at q < 0.05 with a shared map extent and legend."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapstyle_v2 as M
@@ -47,7 +43,7 @@ def classify(k):
     return cls, int(f.sum()), int(c.sum()), inter, uni
 
 
-# sanity vs json (原脚本 assert, 保留)
+# Santiity vs json (original script asset, reservation)
 fam_json = {k: J["criteria"][k]["family"] for k in (KF, KU)}
 res = {}
 for k in (KF, KU):
@@ -57,7 +53,7 @@ for k in (KF, KU):
     assert inter == fam_json[k]["(b)famMean|CLCD_intersection"], (k, inter)
     assert uni == fam_json[k]["(b)famMean|CLCD_union"], (k, uni)
     res[k] = dict(cls=cls, nf=nf, nc=nc, inter=inter, uni=uni, iou=fam_json[k]["(b)famMean|CLCD_IoU"])
-# v2 新增: 与 supp_lineage_family.json 交叉核对 + 任务书给定数字
+# v2 Add: Cross check with supp_lineage_family.json + given number of task letters
 for k in (KF, KU):
     assert res[k]["iou"] == LF[k]["(b)famMean|CLCD_IoU"], k
     assert res[k]["inter"] == LF[k]["(b)famMean|CLCD_intersection"], k
@@ -67,7 +63,7 @@ assert f"{res[KF]['iou']:.3f}" == "0.059" and f"{res[KU]['iou']:.3f}" == "0.080"
 assert abs(res[KF]["inter"] / res[KF]["uni"] - res[KF]["iou"]) < 5e-4
 print({k: {kk: v for kk, v in r.items() if kk != 'cls'} for k, r in res.items()})
 
-# 显示: 最近邻重投影至 Albers 1 km 网格 + 四省掩膜
+# Display: Recent re-projected to Alberts 1 km grid + 4 Province mask
 src_tr = from_origin(LEFT, TOP, RES, RES)
 tr, shape, ext = M.make_grid(1000.0)
 m4 = M.prov_mask(tr, shape)
@@ -105,10 +101,10 @@ M.add_prov_labels(axM, override={"Guangdong": (113.0, 24.35)})
 M.add_north(axM)
 M.add_scalebar(axM, km=200)
 M.add_scs_inset(axM)
-axM.text(0.17, 0.975, f"HH 交并比 IoU = {rF['iou']:.3f}\n（交 {rF['inter']:,} / 并 {rF['uni']:,} 格）",
+axM.text(0.17, 0.975, f"Hotspot IoU = {rF['iou']:.3f}\n({rF['inter']:,} shared / {rF['uni']:,} distinct)",
          transform=axM.transAxes, fontsize=M.FS_BODY, fontweight="bold", va="top", ha="left", zorder=25,
          bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#555555", lw=0.5))
-M.panel_label(axM, "(a) LISA 高-高热点：CACD 家族 vs CLCD（BH-FDR q<0.05）")
+M.panel_label(axM, '(a) High–high hotspots (BH-FDR q < 0.05)')
 
 draw_map(axU, rU, small=True)
 M.add_graticule(axU, step=4, lat_labels=True)
@@ -116,36 +112,36 @@ M.add_north(axU, loc=(0.09, 0.72), size=0.14, fs=M.FS_NOTE)
 M.add_scalebar(axU, km=200, loc=(0.05, 0.06), compact=True, h_frac=0.02)
 M.add_scs_inset(axU, width_frac=0.30)
 M.add_prov_labels(axU, fs=M.FS_NOTE, override={"Guangdong": (113.3, 24.3), "Hainan": (112.4, 19.0)})
-axU.text(0.22, 0.975, f"IoU = {rU['iou']:.3f}\n交 {rU['inter']:,} / 并 {rU['uni']:,}", transform=axU.transAxes,
+axU.text(0.22, 0.975, f"IoU = {rU['iou']:.3f}\n{rU['inter']:,} shared / {rU['uni']:,} distinct", transform=axU.transAxes,
          fontsize=M.FS_NOTE, fontweight="bold", va="top", ha="left", zorder=25,
          bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#555555", lw=0.5))
-M.panel_label(axU, "(b) 对照：未校正 p<0.05")
+M.panel_label(axU, '(b) Unadjusted p < 0.05')
 
-crit = [(KU, "未校正\np<0.05"), (KF, "BH-FDR\nq<0.05"), ("BH_FDR_q<0.05_p_zsim", "BH-FDR\n(z 近似)"),
-        ("Bonferroni_p_zsim<0.05/n", "Bonferroni\n(z 近似)")]
+crit = [(KU, 'Unadjusted\np<0.05'), (KF, "BH-FDR\nq<0.05"), ("BH_FDR_q<0.05_p_zsim", 'BH-FDR\n(normal approx.)'),
+        ("Bonferroni_p_zsim<0.05/n", 'Bonferroni\n(normal approx.)')]
 x = np.arange(len(crit)); bwid = 0.38
 fam = [J["criteria"][k]["family"]["(b)famMean|CLCD_IoU"] for k, _ in crit]
 rep = [J["criteria"][k]["family"]["(a)rep_CACDv1|CLCD_IoU"] for k, _ in crit]
-b1 = axB.bar(x - bwid/2, fam, bwid, color=M.OKABE["blue"], label="CACD 家族均值")
-b2 = axB.bar(x + bwid/2, rep, bwid, color=M.OKABE["sky"], label="CACD-v1 单产品")
+b1 = axB.bar(x - bwid/2, fam, bwid, color=M.OKABE["blue"], label='CACD family mean')
+b2 = axB.bar(x + bwid/2, rep, bwid, color=M.OKABE["sky"], label='CACD-v1')
 for bars in (b1, b2):
     for b in bars:
         axB.text(b.get_x() + b.get_width()/2, b.get_height() + 0.002, f"{b.get_height():.3f}", ha="center",
                  va="bottom", fontsize=M.FS_NOTE, rotation=90)
 axB.set_xticks(x); axB.set_xticklabels([c for _, c in crit], fontsize=M.FS_NOTE)
-axB.set_ylabel("HH 交并比 IoU（vs CLCD）", fontsize=M.FS_BODY)
+axB.set_ylabel('Hotspot IoU vs. CLCD', fontsize=M.FS_BODY)
 axB.tick_params(axis="y", labelsize=M.FS_NOTE)
 axB.set_ylim(0, max(fam + rep) * 1.75)
 axB.spines["top"].set_visible(False); axB.spines["right"].set_visible(False)
 axB.legend(fontsize=M.FS_NOTE, frameon=False, loc="upper right", handlelength=1.0)
-M.panel_label(axB, "(c) 各显著性口径下 IoU")
+M.panel_label(axB, '(c) Sensitivity to significance rule')
 
-handles = M.legend_patches([(f"仅 CACD 家族 HH（n={rF['nf']-rF['inter']:,}）", COL[2]),
-                            (f"仅 CLCD HH（n={rF['nc']-rF['inter']:,}）", COL[3]),
-                            (f"两者重合 HH（n={rF['inter']:,}）", COL[4]),
-                            ("有效格，非显著 HH", COL[1])])
+handles = M.legend_patches([(f"CACD family only (n={rF['nf']-rF['inter']:,})", COL[2]),
+                            (f"CLCD only (n={rF['nc']-rF['inter']:,})", COL[3]),
+                            (f"Shared hotspots (n={rF['inter']:,})", COL[4]),
+                            ('Other valid cells', COL[1])])
 fig.legend(handles=handles, loc="center left", bbox_to_anchor=(L / W, 1.35 / H), ncol=2, frameon=False,
-           handlelength=1.3, columnspacing=1.2, title="图 (a) 1 km HH 热点（BH-FDR q<0.05；n 为格数）",
+           handlelength=1.3, columnspacing=1.2, title='(a) 1 km hotspots, BH-FDR q < 0.05 (cell counts)',
            title_fontsize=M.FS_BODY, alignment="left")
-M.data_note(fig, "数据：CACD 家族（v1 与原版退出率均值）与 CLCD，2010—2020 年；1 km 格网，Rook 邻接，999 次置换", y_cm=0.12)
+M.data_note(fig, 'Data: mean CACD family and CLCD (2010–2020). 1 km grid, rook neighbors, 999 permutations.', y_cm=0.12)
 M.save(fig, "e3_lisa_map_fdr")

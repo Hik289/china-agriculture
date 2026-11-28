@@ -18,11 +18,11 @@ BASE = CFG.DATA_DIR
 
 # Integrity guard. The original (pre-release) frozen md5s were: methods.py 9076517631ea1d4cf77c5a0a5a8c88ee,
 # scorer.py 139923b131a0dbe729c1cc038ce78f0e, spatial_tools.py 1a3147b315482ea9418f7e8890e68009,
-# diagnose.py 0bc570c13fe0ba57c800b172171a4f2f. The release copies differ ONLY by path/config plumbing,
-# removed interpreter lines and (methods.py) the audit header; the md5s below are of the released files.
-FROZEN = {"agents/methods.py": "2e3115602f59b08ae262319f866c5706",
-          "eval/scorer.py": "428299f7fa81e2f65d8334e74981b71d",
-          "infra/spatial_tools.py": "d6f4501d5f7d4be5f972cebddb162a6e"}
+# diagnose.py 0bc570c13fe0ba57c800b172171a4f2f. The checksums below identify the English-source release. The executable
+# syntax trees are equivalent to the previous release after excluding docstrings.
+FROZEN = {"agents/methods.py": "1f7c9894d323f07a8d607550f3bfe585",
+          "eval/scorer.py": "98c6012d5f47917b6e8ae6b312ab9693",
+          "infra/spatial_tools.py": "3f81d055e35b987f01ec057c8d25502c"}
 for f, h in FROZEN.items():
     got = hashlib.md5(open(f"{CFG.AGENT_PKG}/{f}", "rb").read()).hexdigest()
     assert got == h, f"FROZEN FILE CHANGED: {f} {got} != {h}"

@@ -1,5 +1,4 @@
-"""E2 Fig2: 变化组成柱状图 (时期 x 省, 退出向下/新增向上, 净变化叠加标注). 用主产品 CACD-v1, 四省合计+各省分栏.
-"""
+"""Plot period-wise cropland loss, gain, and net change by province and for the study area."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -19,7 +18,7 @@ with open(f"{EXP}/e2e3_results.json") as f:
 pc = E["E2"]["period_change_fixed"]["CACDv1"]
 
 PROV_ORDER = ["Hainan", "Guangdong", "Jiangxi", "Guangxi"]
-PROV_ZH = {"Hainan":"海南", "Guangdong":"广东", "Jiangxi":"江西", "Guangxi":"广西"}
+PROV_ZH = {"Hainan":'Hainan', "Guangdong":'Guangdong', "Jiangxi":'Jiangxi', "Guangxi":'Guangxi'}
 PERIODS = ["1990-2000", "2000-2010", "2010-2020", "2020-2021"]
 PERIOD_LABEL = ["1990–2000", "2000–2010", "2010–2020", "2020–2021"]
 
@@ -29,8 +28,8 @@ for ax, prov in zip(axes, PROV_ORDER):
     losses = [-pc[prov][p]["gross_loss_km2"] for p in PERIODS]
     gains = [pc[prov][p]["gross_gain_km2"] for p in PERIODS]
     nets = [pc[prov][p]["net_change_km2"] for p in PERIODS]
-    ax.bar(x, losses, color='#D55E00', label='退出 (loss)', width=0.55, zorder=2)
-    ax.bar(x, gains, color='#009E73', label='新增 (gain)', width=0.55, zorder=2)
+    ax.bar(x, losses, color='#D55E00', label='Gross loss', width=0.55, zorder=2)
+    ax.bar(x, gains, color='#009E73', label='Gross gain', width=0.55, zorder=2)
     ax.axhline(0, color='#333333', lw=0.8, zorder=3)
     span = max(abs(l) for l in losses+gains)
     for xi, n in zip(x, nets):
@@ -49,11 +48,11 @@ for ax, prov in zip(axes, PROV_ORDER):
     ax.set_xticks(x)
     ax.set_xticklabels(PERIOD_LABEL, rotation=40, ha='right', fontsize=7.5)
     if prov == "Hainan":
-        ax.set_ylabel("面积 (km²)")
+        ax.set_ylabel('Area (km²)')
 from matplotlib.lines import Line2D
 handles, labels_ = axes[0].get_legend_handles_labels()
 handles.append(Line2D([0],[0], color='black', lw=2.4))
-labels_.append('净变化 (net)')
+labels_.append('Net change')
 axes[0].legend(handles, labels_, loc='lower left', fontsize=7.3, frameon=True, framealpha=0.9)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e2_change_composition")

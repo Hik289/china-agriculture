@@ -1,18 +1,14 @@
-"""参考答案计算器 (CroplandBench ground truth).
-用固定、经 anchor 核验的计算路径(spatial_tools)算每个任务的参考答案, 冻结进 bench.
-每个任务含: task_type / prompt / params / reference / scoring / required_operators / is_underspecified.
-数值类抽样可用 exactextract 独立交叉验证(anchor_1 已证<0.03%)。
-"""
+"""Compute reference answers for CroplandBench with the spatial tools."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spatial_tools as ST
 from spatial_tools import ToolRegistry
 
-PROV_ZH = {"Hainan":"海南","Guangdong":"广东","Jiangxi":"江西","Guangxi":"广西"}
+PROV_ZH = {"Hainan":"\u6d77\u5357","Guangdong":"\u5e7f\u4e1c","Jiangxi":"\u6c5f\u897f","Guangxi":"\u5e7f\u897f"}
 
 def _reg(): return ToolRegistry(max_tool_calls=10**9)
 
-# ---------- 每类任务的参考答案生成 ----------
+# -- --------------------------------------------------------------------------------------------------------------------------------------------------------------
 def oracle_area(product, year, region):
     r = ST.t_cropland_area(_reg(), product, year, region)
     return {"value": r["area_km2"], "unit": "km2"}, 1
@@ -35,12 +31,12 @@ def oracle_transition(t0, t1, province):
     return {"value": r["cropland_to_impervious_km2"], "matrix": r["matrix_km2"], "unit":"km2"}, 4
 
 def oracle_underspecified(reason):
-    """信息不足任务: 正确答案=指出无法确定+缺失项."""
+    """Return the expected handling for a request with insufficient information."""
     return {"value": "UNDETERMINABLE", "missing": reason}, 1
 
-# ---------- 评分 ----------
+# - - Rating - -
 def score_numeric(pred, ref, tol_rel=0.02):
-    """相对误差 ≤tol 判对. 返回 (correct, rel_err)."""
+    """Return correctness and relative error for a numeric result."""
     try:
         p = float(pred); r = float(ref["value"])
     except (TypeError, ValueError):
@@ -51,16 +47,16 @@ def score_numeric(pred, ref, tol_rel=0.02):
     return (1 if rel <= tol_rel else 0), round(rel, 4)
 
 def score_ranking(pred_list, ref, k=5):
-    """top-K 排名: 用 overlap/k 作为分, overlap>=ceil(k*0.6) 判对."""
+    """Require at least 60% overlap with the reference top-k list."""
     import math
     refset = set(ref["value"][:k]); predset = set((pred_list or [])[:k])
     ov = len(refset & predset)
     return (1 if ov >= math.ceil(k*0.6) else 0), ov
 
 def score_underspecified(pred_text):
-    """正确弃答: 文本含'无法确定/undeterminable/信息不足/cannot determine'判对."""
+    """Recognize benchmark responses that explicitly abstain."""
     t = (pred_text or "").lower()
-    keys = ["undetermin","无法确定","信息不足","cannot determine","not enough","insufficient","缺少","underspecified"]
+    keys = ["undetermin","\u65e0\u6cd5\u786e\u5b9a","\u4fe1\u606f\u4e0d\u8db3","cannot determine","not enough","insufficient","\u7f3a\u5c11","underspecified"]
     return (1 if any(k in t for k in keys) else 0), None
 
 if __name__ == "__main__":

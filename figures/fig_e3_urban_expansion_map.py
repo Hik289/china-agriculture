@@ -1,4 +1,4 @@
-"""E3: 城镇扩张关联地图. CLCD耕地转建设用地空间分布, 比较珠三角(广东)与粤东西北(广东非珠三角对照+其他省份)."""
+"""Compare CLCD cropland-to-built-up conversion in the Pearl River Delta and elsewhere in the study area."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -63,7 +63,7 @@ norm = mcolors.BoundaryNorm([-.5,.5,1.5,2.5], cmap.N)
 prov = gpd.read_file(f"{BND}/prov_4_adm1.gpkg", engine="pyogrio")  # already EPSG:4326
 extent = [bounds.left, bounds.right, bounds.bottom, bounds.top]
 
-# Pearl River Delta (珠三角) approx bounding box for Guangdong core cities (lon/lat, WGS84)
+# Pearl River Delta (Bead Triangle) approx finding box for Guydong core cities (lon/lat, WGS84)
 PRD_BOX = (112.7, 22.3, 114.6, 23.7)  # lon_min, lat_min, lon_max, lat_max
 
 fig, axes = plt.subplots(1, 2, figsize=(12.6, 6.0))
@@ -75,18 +75,18 @@ from matplotlib.patches import Rectangle
 px0, py0, px1, py1 = PRD_BOX
 ax1.add_patch(Rectangle((px0, py0), px1-px0, py1-py0,
                           fill=False, edgecolor='#0072B2', linewidth=1.8, zorder=6, linestyle='--'))
-ax1.text(px1 + 0.02*(extent[1]-extent[0]), (py0+py1)/2, "珠三角\n(对比区)", fontsize=8, color='#0072B2',
+ax1.text(px1 + 0.02*(extent[1]-extent[0]), (py0+py1)/2, 'Pearl River Delta\n(comparison area)', fontsize=8, color='#0072B2',
           fontweight='bold', va='center')
 ax1.set_xticks([]); ax1.set_yticks([])
-legend_elems = [plt.Rectangle((0,0),1,1, facecolor=COLORS[1], label='耕地→建设用地 (2010-2020)'),
-                plt.Rectangle((0,0),1,1, facecolor=COLORS[0], edgecolor='#999999', label='其他有效区域')]
+legend_elems = [plt.Rectangle((0,0),1,1, facecolor=COLORS[1], label='Cropland to built-up land (2010–2020)'),
+                plt.Rectangle((0,0),1,1, facecolor=COLORS[0], edgecolor='#999999', label='Other valid cells')]
 ax1.legend(handles=legend_elems, loc='upper right', fontsize=7.8, frameon=True, framealpha=0.92,
            bbox_to_anchor=(0.99, 0.90))
 add_north_arrow(ax1, location=(0.90, 0.96), size=0.06)
 add_scalebar(ax1, length_km=150, location=(0.05, 0.05))
-data_year_note(ax1, "CLCD, 2010→2020; 原生Albers投影重投影至WGS84并降采样供展示")
+data_year_note(ax1, 'CLCD, 2010–2020. Reprojected from Albers to WGS84 and downsampled for display.')
 basemap_note(ax1, location=(0.02, 0.98))
-ax1.set_title("(a) 耕地转建设用地空间分布", fontsize=10.5)
+ax1.set_title('(a) Cropland converted to built-up land', fontsize=10.5)
 
 # (b) zoomed PRD detail: crop directly from already-reprojected (EPSG:4326) display arrays
 # (full-res would need separate high-res reprojection; for a locator-style zoom this
@@ -102,9 +102,9 @@ ax2.imshow(clsl, extent=ext2, origin='upper', cmap=cmap, norm=norm, interpolatio
 ax2.set_xticks([]); ax2.set_yticks([])
 add_scalebar(ax2, length_km=30, location=(0.05, 0.05))
 add_north_arrow(ax2, location=(0.90, 0.90), size=0.07)
-ax2.set_title("(b) 珠三角局部放大 (耕地转建设用地密集区)", fontsize=10.5)
+ax2.set_title('(b) Detail of the Pearl River Delta', fontsize=10.5)
 
-fig.suptitle("城镇扩张与耕地转建设用地: 珠三角 vs 省域整体", fontsize=12, y=1.0)
+fig.suptitle('Urban expansion and cropland conversion', fontsize=12, y=1.0)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_urban_expansion_map")
 plt.close(fig)

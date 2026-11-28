@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="530" viewBox="0 0 1460 530" role="img" aria-labelledby="title description">
+  <title id="title">From annual maps to field priorities</title>
+  <desc id="description">The original and extended CACD products and CLCD are aligned to comparable spatial inputs. County rankings and adjusted high–high hotspots inform separate lists for verifying likely change and investigating product disagreement. The workflow records provenance at each stage.</desc>
+  <defs>
+    <style>
+      text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #1b3040; }
+      .title { font-size: 33px; font-weight: 700; }
+      .subtitle { font-size: 17px; fill: #4d626d; }
+      .heading { font-size: 24px; font-weight: 700; }
+      .intro { font-size: 15px; fill: #435a68; }
+      .step { font-size: 17px; font-weight: 700; }
+      .detail { font-size: 15px; fill: #4d626d; }
+      .band-label { font-size: 17px; font-weight: 700; }
+      .band-step { font-size: 16px; font-weight: 600; fill: #304952; }
+      .wire { fill: none; stroke: #6b817f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .icon { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <g id="arrow" class="wire">
+      <path d="M0 0h20m-6-5 6 5-6 5"/>
+    </g>
+    <g id="small-arrow" class="wire" stroke-dasharray="2 4">
+      <path d="M0 0h51"/>
+      <path d="m47-4 5 4-5 4" stroke-dasharray="none"/>
+    </g>
+    <g id="raster">
+      <rect x="1" y="1" width="27" height="27" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M10 1v27M19 1v27M1 10h27M1 19h27" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".64"/>
+      <path d="M2 2h7v7H2zm9 9h7v7h-7zm9 0h7v7h-7zm-9 9h7v7h-7z" fill="currentColor" opacity=".46"/>
+    </g>
+  </defs>
+
+  <rect width="1460" height="530" fill="#f7f8f4"/>
+  <text class="title" x="37" y="57">From annual maps to field priorities</text>
+  <text class="subtitle" x="39" y="86">Cropland change, spatial agreement, and verification planning</text>
+
+  <g transform="translate(37 115)">
+    <rect width="324" height="304" rx="18" fill="#f0eef7" stroke="#d6cde5"/>
+    <path d="M20 3h284" stroke="#bcaad5" stroke-width="4" stroke-linecap="round"/>
+    <text class="heading" x="21" y="42">Read products</text>
+    <text class="intro" x="21" y="69">Three 30 m annual time series</text>
+    <rect x="20" y="94" width="284" height="74" rx="12" fill="#fffdf9" stroke="#e4d5c7"/>
+    <circle cx="50" cy="131" r="21" fill="#f7e9de"/>
+    <g transform="translate(36 117)" color="#af532f"><use href="#raster"/></g>
+    <text class="step" x="80" y="125">CACD family</text>
+    <text class="detail" x="80" y="147">Original and extended</text>
+    <rect x="20" y="183" width="284" height="74" rx="12" fill="#fcfefe" stroke="#cbdde7"/>
+    <circle cx="50" cy="220" r="21" fill="#e6f2f3"/>
+    <g transform="translate(36 206)" color="#1f7289"><use href="#raster"/></g>
+    <text class="step" x="80" y="214">CLCD</text>
+    <text class="detail" x="80" y="236">China Land Cover Dataset</text>
+  </g>
+
+  <use href="#arrow" transform="translate(365 270)"/>
+
+  <g transform="translate(389 115)">
+    <rect width="324" height="304" rx="18" fill="#eaf3ed" stroke="#cdded3"/>
+    <path d="M20 3h284" stroke="#9fbea8" stroke-width="4" stroke-linecap="round"/>
+    <text class="heading" x="21" y="42">Harmonize inputs</text>
+    <text class="intro" x="21" y="69">Use comparable spatial units</text>
+    <rect x="20" y="94" width="284" height="74" rx="12" fill="#fbfdfb" stroke="#d3e4d8"/>
+    <circle cx="50" cy="131" r="21" fill="#e6f1e9"/>
+    <g class="icon" stroke="#426e59" transform="translate(37 119)">
+      <rect x="4" y="0" width="21" height="21" rx="3"/>
+      <path d="M11 1v19m7-19v19M5 7h19M5 14h19"/>
+      <path d="M18 25H2V9" stroke-dasharray="2.2 2.5"/>
+    </g>
+    <text class="step" x="80" y="125">Align the rasters</text>
+    <text class="detail" x="80" y="147">Match grids and coverage</text>
+    <rect x="20" y="183" width="284" height="74" rx="12" fill="#fbfdfb" stroke="#d3e4d8"/>
+    <circle cx="50" cy="220" r="21" fill="#e6f1e9"/>
+    <g class="icon" stroke="#426e59" transform="translate(38 208)">
+      <path d="M1 17 5 4l8-3 5 4 7 1 2 10-9 8-10-1Z"/>
+      <path d="m13 1 1 9-6 4v9m6-13 10 2m-16 2-7 3m13-7 4 14"/>
+    </g>
+    <text class="step" x="80" y="214">Define analysis units</text>
+    <text class="detail" x="80" y="236">County units and 1 km cells</text>
+  </g>
+
+  <use href="#arrow" transform="translate(717 270)"/>
+
+  <g transform="translate(741 115)">
+    <rect width="324" height="304" rx="18" fill="#f8efe6" stroke="#e5d8bf"/>
+    <path d="M20 3h284" stroke="#d6b583" stroke-width="4" stroke-linecap="round"/>
+    <text class="heading" x="21" y="42">Compare estimates</text>
+    <text class="intro" x="21" y="69">Account for shared product lineage</text>
+    <rect x="20" y="94" width="284" height="74" rx="12" fill="#fffdf9" stroke="#e7dac5"/>
+    <circle cx="50" cy="131" r="21" fill="#f4ead9"/>
+    <g class="icon" stroke="#8a612c" transform="translate(37 120)">
+      <path d="M4 23h22m-2-16v13m-7-8v8m-7-14v14"/>
+      <circle cx="10" cy="4" r="2" fill="#8a612c" stroke="none"/>
+      <circle cx="17" cy="10" r="2" fill="#8a612c" stroke="none"/>
+      <circle cx="24" cy="5" r="2" fill="#8a612c" stroke="none"/>
+    </g>
+    <text class="step" x="80" y="125">County comparisons</text>
+    <text class="detail" x="80" y="147">Compare loss-rate ranks</text>
+    <rect x="20" y="183" width="284" height="74" rx="12" fill="#fffdf9" stroke="#e7dac5"/>
+    <circle cx="50" cy="220" r="21" fill="#f4ead9"/>
+    <g class="icon" stroke="#8a612c" transform="translate(38 207)">
+      <path d="M13 0a13 13 0 1 0 0 26 13 13 0 0 0 0-26z"/>
+      <path d="M13 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" opacity=".7"/>
+      <circle cx="13" cy="13" r="3" fill="#8a612c"/>
+    </g>
+    <text class="step" x="80" y="214">Hotspot comparisons</text>
+    <text class="detail" x="80" y="236">Map FDR-adjusted clusters</text>
+  </g>
+
+  <use href="#arrow" transform="translate(1069 270)"/>
+
+  <g transform="translate(1093 115)">
+    <rect width="324" height="304" rx="18" fill="#eaf1f8" stroke="#ccdbea"/>
+    <path d="M20 3h284" stroke="#a4c1dc" stroke-width="4" stroke-linecap="round"/>
+    <text class="heading" x="21" y="42">Prioritize field checks</text>
+    <text class="intro" x="21" y="69">Build separate candidate lists</text>
+    <rect x="20" y="94" width="284" height="74" rx="12" fill="#fbfcfe" stroke="#d5dced"/>
+    <circle cx="50" cy="131" r="21" fill="#eae7f4"/>
+    <g class="icon" stroke="#624a8b" transform="translate(39 117)">
+      <rect x="0" y="3" width="23" height="25" rx="3"/>
+      <path d="M7 2h9v5H7z" fill="#eae7f4"/>
+      <path d="m6 17 4 4 8-9"/>
+    </g>
+    <text class="step" x="80" y="125">Verify likely change</text>
+    <text class="detail" x="80" y="147">Follow shared loss evidence</text>
+    <rect x="20" y="183" width="284" height="74" rx="12" fill="#fbfcfe" stroke="#d5dced"/>
+    <circle cx="50" cy="220" r="21" fill="#e6eef8"/>
+    <g class="icon" stroke="#4a648d" transform="translate(37 207)">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m17 17 9 9m-15-19v5m0 3v.2"/>
+    </g>
+    <text class="step" x="80" y="214">Investigate disagreement</text>
+    <text class="detail" x="80" y="236">Review areas of disagreement</text>
+  </g>
+
+  <rect x="37" y="443" width="1380" height="56" rx="13" fill="#ffffff" stroke="#d5ded9"/>
+  <path d="M218 454v34" stroke="#d5ded9" stroke-width="1.25"/>
+  <text class="band-label" x="57" y="477">Audit trail</text>
+  <text class="band-step" x="259" y="477">Input versions</text>
+  <use href="#small-arrow" transform="translate(420 471)"/>
+  <text class="band-step" x="491" y="477">Masks and settings</text>
+  <use href="#small-arrow" transform="translate(695 471)"/>
+  <text class="band-step" x="771" y="477">Intermediate outputs</text>
+  <use href="#small-arrow" transform="translate(1004 471)"/>
+  <text class="band-step" x="1081" y="477">Candidate lists</text>
+</svg>

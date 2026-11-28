@@ -1,11 +1,8 @@
-"""Batch1 E2 补算:
- (1) CLCD 2021 省域面积 (填 province_area.json 的 CLCD 2021 列)
- (2) 产品对比表: loss IoU / gain IoU / area difference (cropland IoU/common cov 已在 disagreement_*.json)
- (3) persistent loss 近似 (连续观测年份间均为非耕地)
- (4) 2020-2021 时期分解
- (5) 土地转移矩阵 T_ab (CLCD 内部 9类, 各省主要时期) + CACD 退出区叠加 CLCD 去向
-全部复用 metrics_lib + 现有加载约定 (NoData 3/255/0, CACD逐纬度积分, CLCD等面积常数)。
-输出: out/supp_e2_*.json
+"""Calculate companion E2 results on land transitions and product agreement.
+
+The outputs cover common observation coverage, CLCD area in 2021, loss and gain
+intersection over union, persistence of loss in 2021, the 2020–2021 change window,
+and transitions among the nine CLCD classes.
 """
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
@@ -27,7 +24,7 @@ def load(prod,y):
     s=rasterio.open(f"{CROP}/{prod}_{y}_region.tif"); return s,s.read(1)
 
 def prov_labels(prod):
-    """name-explicit: label i+1 对应 PROV[i] (不依赖 gpkg 行序!)"""
+    """Name-explicit: label i+1 corresponds to PROV[i] (not dependent on gpkg sequence!)"""
     s,_=load(prod,1990); crs=s.crs; H,W=s.height,s.width; tr=s.transform; s.close()
     prov=gpd.read_file(f"{BND}/prov_4_adm1.gpkg").to_crs(crs)
     shapes=[]
@@ -131,8 +128,11 @@ def area_diff():
 
 # ---------- (3) persistent loss approx: crop at t0, non-crop at ALL later observed years ----------
 def persistent_loss():
-    """近似: 期初(1990)耕地, 但在之后所有观测年(2000,2010,2020)均为非耕地 => persistent loss.
-    另给 2010->2020 窗口: 2010耕地 & 2020非耕地 & (2021仍非耕地) 作为'持续退出'近似 (CACD有2021)."""
+    """Measure loss that persists across the available observations.
+
+    Compare the 1990 baseline with later observed years and check whether loss in
+    the 2010–2020 interval persists in 2021 where that year is available.
+    """
     out={}
     for prod,meta in PRODUCTS.items():
         labels,isproj,ah=prov_labels(prod)
@@ -220,7 +220,7 @@ def transition_matrix(t0=2010,t1=2020):
 
 # ---------- (5b) CACD loss region overlaid on CLCD -> where did cropland go ----------
 def cacd_loss_destination(prod="CACDv1",t0=2010,t1=2020):
-    """CACD 退出耕地像元, 在 CLCD t1 的类别分布 (去向)."""
+    """CAD exits arable image, distribution of classes in CLCD t1 (go)"""
     # need CLCD t1 resampled to CACD grid (nearest, categorical)
     meta=PRODUCTS[prod]
     s0,a0=load(prod,t0); s1,a1=load(prod,t1)

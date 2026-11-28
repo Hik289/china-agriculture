@@ -1,7 +1,6 @@
-"""E2 时期分解 (name-explicit 修复版, 替代 EDA 错位的 period_change.py).
-省份标签严格按 NAME_1 取, 不用 enumerate 行序.
-产出 gross loss/gain/net/annualized, 四省×三产品×{90-00,00-10,10-20,20-21}.
-输出 out/period_change_fixed.json
+"""Calculate gross loss, gross gain, net change, and annualized rates for each period.
+
+Province masks are selected by name to avoid relying on boundary feature order.
 """
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
@@ -19,7 +18,7 @@ def load(prod,y):
     s=rasterio.open(f"{CROP}/{prod}_{y}_region.tif"); return s,s.read(1)
 
 def prov_masks(prod):
-    """按 NAME_1 显式建每省 mask (native grid)."""
+    """Press NAME_1 to make (native grid)."""
     s,_=load(prod,1990); crs=s.crs; H,W=s.height,s.width; tr=s.transform; s.close()
     prov=gpd.read_file(f"{BND}/prov_4_adm1.gpkg").to_crs(crs)
     masks={}
@@ -54,11 +53,11 @@ def main():
             print(f"  {prod} {ya}-{yb} done",flush=True)
     json.dump(res,open(f"{OUT}/period_change_fixed.json","w"),indent=2,ensure_ascii=False)
     print("PERIOD_CHANGE_FIXED written",flush=True)
-    # 关键对比打印: 三产品海南 2010-2020 净变化 (原 H_G3 证据)
-    print("=== 三产品 Hainan 2010-2020 net (修复后真值) ===",flush=True)
+    # Key comparison printing: Three products Hainan 2010-2020 net change (former H_G3 evidence)
+    print('=== Corrected Hainan net change, three products, 2010–2020 ===',flush=True)
     for prod in PRODUCTS:
         print(f"  {prod}: {res[prod]['Hainan']['2010-2020']}",flush=True)
-    print("=== 三产品 Hainan 1990-2020 累积 net (修复后) ===",flush=True)
+    print('=== Corrected cumulative Hainan net change, three products, 1990–2020 ===',flush=True)
     for prod in PRODUCTS:
         n9000=res[prod]['Hainan']['1990-2000']['net_change_km2']
         n0010=res[prod]['Hainan']['2000-2010']['net_change_km2']

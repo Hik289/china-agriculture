@@ -1,4 +1,4 @@
-"""E3 补充: 耕地退出与城镇距离关系图 (横轴=期初建设用地边缘距离带, 纵轴=退出率%)."""
+"""Plot cropland loss rates by distance from the initial built-up footprint."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -25,17 +25,17 @@ dis = [strat[b]["dis_mean_pp"] for b in BANDS]
 
 ax1.plot(range(len(BANDS)), loss_rates, marker='o', color='#D55E00', lw=2.0)
 ax1.set_xticks(range(len(BANDS))); ax1.set_xticklabels(BAND_LABEL)
-ax1.set_xlabel("期初建设用地边缘距离 (km)")
-ax1.set_ylabel("耕地退出率 (%)")
-ax1.set_title("(a) 退出率 vs 城镇距离", fontsize=9.5)
+ax1.set_xlabel('Distance to baseline built-up land (km)')
+ax1.set_ylabel('Cropland loss rate (%)')
+ax1.set_title('(a) Loss by distance to built-up land', fontsize=9.5)
 
 ax2.plot(range(len(BANDS)), dis, marker='s', color='#0072B2', lw=2.0)
 ax2.set_xticks(range(len(BANDS))); ax2.set_xticklabels(BAND_LABEL)
-ax2.set_xlabel("期初建设用地边缘距离 (km)")
-ax2.set_ylabel("三产品分歧 (百分点)")
-ax2.set_title("(b) 产品分歧 vs 城镇距离", fontsize=9.5)
+ax2.set_xlabel('Distance to baseline built-up land (km)')
+ax2.set_ylabel('Product disagreement (percentage points)')
+ax2.set_title('(b) Disagreement by distance to built-up land', fontsize=9.5)
 
-fig.suptitle("城乡梯度: 耕地退出与产品分歧 (2020, 四省合计)", fontsize=10.5, y=1.02)
+fig.suptitle('Cropland loss and product disagreement along the urban–rural gradient (2020)', fontsize=10.5, y=1.02)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_urban_distance")
 plt.close(fig)

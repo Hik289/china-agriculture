@@ -1,4 +1,4 @@
-"""E8: 核查优先级地图. (a) 变化核查优先级P top5%; (b) 分歧调查优先级Q top5%; (c) 两者叠加."""
+"""Map the top 5% of cells in the change-verification and disagreement-survey rankings."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -44,8 +44,8 @@ disp_p = np.where(common, P, np.nan)
 im = ax.imshow(disp_p, extent=extent, origin='upper', cmap='YlOrRd', vmin=0, vmax=1)
 prov.boundary.plot(ax=ax, color='#00BFFF', linewidth=0.7, zorder=5)
 ax.set_xticks([]); ax.set_yticks([])
-fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label="P (变化核查优先级)")
-ax.set_title("(a) 变化核查优先级 P", fontsize=10.5)
+fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label='Change-verification priority (P)')
+ax.set_title('(a) Change verification (P)', fontsize=10.5)
 
 # (b) Q priority
 ax = axes[1]
@@ -53,8 +53,8 @@ disp_q = np.where(common, Q, np.nan)
 im = ax.imshow(disp_q, extent=extent, origin='upper', cmap='PuBu', vmin=0, vmax=1)
 prov.boundary.plot(ax=ax, color='#D55E00', linewidth=0.7, zorder=5)
 ax.set_xticks([]); ax.set_yticks([])
-fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label="Q=U (产品分歧调查优先级)")
-ax.set_title("(b) 分歧调查优先级 Q", fontsize=10.5)
+fig.colorbar(im, ax=ax, shrink=0.65, pad=0.02, label='Disagreement-investigation priority (Q = U)')
+ax.set_title('(b) Disagreement investigation (Q)', fontsize=10.5)
 
 # (c) overlay top5% P vs top5% Q vs both
 ax = axes[2]
@@ -70,20 +70,20 @@ norm = mcolors.BoundaryNorm([-.5,.5,1.5,2.5,3.5,4.5], cmap.N)
 ax.imshow(overlay_disp, extent=extent, origin='upper', cmap=cmap, norm=norm)
 prov.boundary.plot(ax=ax, color='#222222', linewidth=0.7, zorder=5)
 ax.set_xticks([]); ax.set_yticks([])
-legend_elems = [plt.Rectangle((0,0),1,1, color=COLORS[1], label='仅 P top5%'),
-                plt.Rectangle((0,0),1,1, color=COLORS[2], label='仅 Q top5%'),
+legend_elems = [plt.Rectangle((0,0),1,1, color=COLORS[1], label='Top 5% for P only'),
+                plt.Rectangle((0,0),1,1, color=COLORS[2], label='Top 5% for Q only'),
                 plt.Rectangle((0,0),1,1, color=COLORS[3], label='P∩Q top5%'),
-                plt.Rectangle((0,0),1,1, color=COLORS[0], edgecolor='#999999', label='其余区域')]
+                plt.Rectangle((0,0),1,1, color=COLORS[0], edgecolor='#999999', label='Other cells')]
 ax.legend(handles=legend_elems, loc='upper right', fontsize=7.5, frameon=True, framealpha=0.92,
           bbox_to_anchor=(0.99, 0.90))
-ax.set_title(f"(c) P/Q top5%叠加 (IoU={np.sum(P_top&Q_top)/max(np.sum(P_top|Q_top),1):.3f})", fontsize=10.2)
+ax.set_title(f"(c) Top 5% for P and Q (IoU={np.sum(P_top&Q_top)/max(np.sum(P_top|Q_top),1):.3f})", fontsize=10.2)
 
 for ax in axes:
     add_north_arrow(ax, location=(0.90, 0.90), size=0.07)
     add_scalebar(ax, length_km=150, location=(0.05, 0.05))
-data_year_note(axes[0], "1km网格, n=669,527 共同有效")
+data_year_note(axes[0], '1 km grid, 669,527 shared valid cells')
 basemap_note(axes[0], location=(0.02, 0.95))
-fig.suptitle("耕地保护核查优先级地图: 稳定变化证据 P vs 产品分歧 Q", fontsize=12.5, y=1.0)
+fig.suptitle('Cropland verification priorities: stable change and product disagreement', fontsize=12.5, y=1.0)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e8_priority_map")
 plt.close(fig)

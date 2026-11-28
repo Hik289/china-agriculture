@@ -1,4 +1,4 @@
-"""E3: LISA 地图 (显著 HH/LL/HL/LH + 不显著, 县域尺度, CACD-v1 2010-2020). 重算 esda.Moran_Local 得逐县分类."""
+"""Map significant Local Moran's I classes for county cropland loss rates."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -35,7 +35,7 @@ ml = Moran_Local(x, W, permutations=999, seed=42)
 sig = ml.p_sim < 0.05
 q = ml.q  # 1=HH, 2=LH, 3=LL, 4=HL
 cls = np.where(~sig, 0, q)
-LABELS = {0:'不显著', 1:'高-高(HH)', 2:'低-高(LH)', 3:'低-低(LL)', 4:'高-低(HL)'}
+LABELS = {0:'Not significant', 1:'High–high (HH)', 2:'Low–high (LH)', 3:'Low–low (LL)', 4:'High–low (HL)'}
 COLORS = {0:'#E8E8E8', 1:'#D55E00', 2:'#56B4E9', 3:'#0072B2', 4:'#CC79A7'}
 counties["lisa_cls"] = cls
 
@@ -50,12 +50,12 @@ for c in [0,1,2,3,4]:
 prov.boundary.plot(ax=ax, color='#222222', linewidth=1.0, zorder=5)
 ax.set_xticks([]); ax.set_yticks([])
 ax.legend(handles=legend_handles, loc='upper right', fontsize=8, frameon=True, framealpha=0.92,
-          title="LISA 聚类(p<0.05)", title_fontsize=8.5, bbox_to_anchor=(0.99, 0.90))
+          title='LISA clusters (p < 0.05)', title_fontsize=8.5, bbox_to_anchor=(0.99, 0.90))
 add_north_arrow(ax, location=(0.92, 0.95))
 add_scalebar(ax, length_km=150, location=(0.05, 0.05))
-data_year_note(ax, "数据: CACD-v1, 2010-2020 县域退出率; Queen邻接, 999次置换")
+data_year_note(ax, 'Data: CACD-v1 county loss rates (2010–2020); queen neighbors and 999 permutations.')
 basemap_note(ax, location=(0.02, 0.98))
-ax.set_title("县域退出率 LISA 空间聚类地图 (2010-2020)", fontsize=11.5)
+ax.set_title('Local clusters of county cropland loss (2010–2020)', fontsize=11.5)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_lisa_map")
 plt.close(fig)

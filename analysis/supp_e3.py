@@ -1,11 +1,7 @@
-"""Batch1 E3 补算:
- (1) built-up share of loss: CACD 退出耕地中转为 CLCD 建设(impervious=8)的占比, 按省
- (2) patch density: 8邻接耕地斑块数 / 耕地面积, 按省 (2020)
- (3) 尺度敏感性: 250m / 1km / 5km / County 的 Moran's I, 热点面积, HH-IoU(跨尺度转共同网格), 县域排名相关
- (4) 坡度带 loss/gain rate (补 analyze4 已有 area/disagreement)
- (5) H_G4 核心: 三产品 LISA HH 热点空间重合度 IoU (验 <0.6 => 聚集真实/定位不确定)
-复用 metrics_lib + libpysal/esda + scipy.ndimage。
-输出 out/supp_e3_*.json
+"""Calculate companion E3 results on the geography of cropland loss.
+
+The analysis covers conversion to built-up land, patch density, Moran's I and
+hotspot agreement at multiple scales, county ranks, and change by terrain slope.
 """
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
@@ -29,7 +25,7 @@ def load(prod,y):
     s=rasterio.open(f"{CROP}/{prod}_{y}_region.tif"); return s,s.read(1)
 
 def prov_labels_native(prod):
-    """name-explicit: label i+1 对应 PROV[i] (不依赖 gpkg 行序!)"""
+    """Name-explicit: label i+1 corresponds to PROV[i] (not dependent on gpkg sequence!)"""
     s,_=load(prod,1990); crs=s.crs; H,W=s.height,s.width; tr=s.transform; s.close()
     prov=gpd.read_file(f"{BND}/prov_4_adm1.gpkg").to_crs(crs)
     shapes=[]
@@ -109,9 +105,7 @@ def grid_for_res(res_deg):
     return from_origin(left,top,res_deg,res_deg),w,h
 
 def rook_W_from_valid(valcell):
-    """直接在 valid 单元上建 rook 邻接 W (稀疏), 不用 full-grid lat2W.
-    valcell: (h,w) bool. 返回 libpysal W (id = 0..n-1 顺序同 np.where(valcell.ravel())).
-    只连接"两个都 valid 且在网格上相邻"的单元, 避免对 14M 全网格建权重。"""
+    """Build sparse rook-adjacency weights for neighboring valid raster cells."""
     from scipy.sparse import coo_matrix
     from libpysal.weights import WSP
     h,wd=valcell.shape
@@ -169,8 +163,8 @@ def scale_sensitivity(prod="CACDv1"):
         print(f"  [{sc}] n_valid={len(idx)} W built, computing Moran...",flush=True)
         cell_km2=(res_deg*111.32)**2
         if sc=="250m":
-            # 250m 全域 3.4M cell: global Moran I 用 permutations=0 (I 值确定, 瞬时);
-            # LISA 999-perm 置换推断在 3.4M cell 上计算代价过高 (CPU>1.8h 未返回) -> 跳过, 标注.
+            # 250m Global 3.4M cell: global Moran I uses permutations=0 (I values, instantaneous);
+            # LISA 999-perm replacement inference that the calculation cost on 3.4M cell (CPU>1.8h not returned) ->jump, mark.
             mi=Moran(x,Ws,permutations=0)
             out[sc]={"res_deg":res_deg,"n_cells":int(len(idx)),"moran_I":round(float(mi.I),4),
                      "p_sim":None,"HH_cells":None,"hotspot_area_km2":None,
@@ -237,7 +231,7 @@ def county_rank_vs_scale(prod="CACDv1"):
 
 # ---------- (4) slope-band loss/gain rate ----------
 def slope_band_rates(prod="CACDv1"):
-    """复用 analyze4 的 slope_1km.tif (已存), 叠加 loss/gain rate on 1km grid."""
+    """Reuse slope_1km.tif (saved), add loss/gain rat on 1km grid."""
     if not os.path.exists(f"{OUT}/slope_1km.tif"):
         print("  slope_1km.tif missing, skip"); return {}
     with rasterio.open(f"{OUT}/slope_1km.tif") as s:

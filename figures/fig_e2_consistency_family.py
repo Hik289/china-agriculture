@@ -1,5 +1,4 @@
-"""E2 (v4 口径): 县域退出率产品一致性, CACD 家族均值 vs CLCD (296 共同县) + 原三产品两两副面板.
-数据: out/county_loss_{CACDv1,CACDorig,CLCD}.json; 统计量以 out/supp_lineage_family.json 为准."""
+"""Compare county loss rates between the CACD product family and CLCD, alongside all product pairs."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -19,7 +18,7 @@ from scipy.stats import spearmanr
 
 J = json.load(open(f"{OUTD}/supp_lineage_family.json"))
 prods = ['CACDv1', 'CACDorig', 'CLCD']
-PROD_ZH = {"CACDv1": "CACD-v1", "CACDorig": "CACD原版", "CLCD": "CLCD"}
+PROD_ZH = {"CACDv1": "CACD-v1", "CACDorig": 'Original CACD', "CLCD": "CLCD"}
 cl = {p: {r['GID_3']: (r['loss_rate_pct'], r['NAME_1'], r['NAME_3']) for r in json.load(open(f'{OUTD}/county_loss_{p}.json'))} for p in prods}
 common = set(cl['CACDv1'])
 for p in prods: common &= {g for g in cl[p] if cl[p][g][0] is not None}
@@ -46,32 +45,32 @@ ax = fig.add_subplot(gs[:, 0])
 x, y = V['fam'], V['CLCD']
 lim = [0, max(x.max(), y.max()) * 1.06]
 other = np.array([i not in (tF | tC) for i in range(n)])
-ax.scatter(x[other], y[other], s=16, color='#8C8C8C', alpha=0.55, edgecolor='none', zorder=3, label=f'其余县 (n={other.sum()})')
+ax.scatter(x[other], y[other], s=16, color='#8C8C8C', alpha=0.55, edgecolor='none', zorder=3, label=f"Other counties (n={other.sum()})")
 iF = sorted(tF - shared); iC = sorted(tC - shared); iS = sorted(shared)
 ax.scatter(x[iF], y[iF], s=60, marker='^', color=C_FAM, edgecolor='#222222', lw=0.6, zorder=5,
-           label=f'仅 CACD 家族 top-10 (n={len(iF)})')
+           label=f"CACD family only (n={len(iF)})")
 ax.scatter(x[iC], y[iC], s=55, marker='s', color=C_CLCD, edgecolor='#222222', lw=0.6, zorder=5,
-           label=f'仅 CLCD top-10 (n={len(iC)})')
+           label=f"CLCD only (n={len(iC)})")
 ax.scatter(x[iS], y[iS], s=230, marker='*', color=C_BOTH, edgecolor='#222222', lw=0.8, zorder=6,
-           label=f'两者 top-10 重合 (n={len(iS)}: 深圳)')
-ax.plot(lim, lim, color='#333333', lw=1.3, ls='--', zorder=4, label='1:1 线')
+           label=f"Both top-ten lists (n={len(iS)})")
+ax.plot(lim, lim, color='#333333', lw=1.3, ls='--', zorder=4, label='1:1 line')
 for i in iS:
-    ax.annotate("深圳市 (广东)", xy=(x[i], y[i]), xytext=(x[i] - 13, y[i] + 4.5), fontsize=9.5, fontweight='bold',
+    ax.annotate('Shenzhen (Guangdong)', xy=(x[i], y[i]), xytext=(x[i] - 13, y[i] + 4.5), fontsize=9.5, fontweight='bold',
                 color='#111111', zorder=8, arrowprops=dict(arrowstyle='-', color='#333333', lw=0.8),
                 path_effects=[pe.withStroke(linewidth=2.5, foreground='white')])
 ax.set_xlim(lim); ax.set_ylim(lim); ax.set_aspect('equal')
-ax.set_xlabel("CACD 家族均值县域退出率 (%)\n[(CACD-v1 + CACD原版)/2]")
-ax.set_ylabel("CLCD 县域退出率 (%)")
+ax.set_xlabel("CACD family-average county loss rate (%)")
+ax.set_ylabel('CLCD county loss rate (%)')
 ov = S["topK_overlap"]; rnd = J["random_expected_topK_overlap"]
 ax.text(0.03, 0.97,
-        f"Spearman ρ = {S['spearman']:.3f}\n95% CI [{ci[0]:.2f}, {ci[1]:.2f}] (bootstrap 2000 次)\n"
-        f"Kendall τ = {S['kendall']:.3f};  n = {n} 县\n"
-        f"top-10 重合 {ov['top10']} 县 (随机期望 {rnd['top10']:.2f})",
+        f"Spearman ρ = {S['spearman']:.3f}\n95% CI [{ci[0]:.2f}, {ci[1]:.2f}] (2,000 bootstrap draws)\n"
+        f"Kendall τ = {S['kendall']:.3f}; n = {n} counties\n"
+        f"Top-ten overlap: {ov['top10']} (chance: {rnd['top10']:.2f})",
         transform=ax.transAxes, va='top', ha='left', fontsize=9, zorder=10,
         bbox=dict(boxstyle='round,pad=0.35', fc='white', ec='#555555', alpha=0.95))
 ax.legend(loc='lower right', fontsize=8, frameon=True, framealpha=0.95)
-ax.set_title("(a) 县域耕地退出率产品一致性: CACD 家族均值 vs CLCD (2010-2020)", fontsize=11)
-ax.text(0.0, -0.165, "数据: CACD-v1, CACD原版, CLCD; 2010-2020 县域退出率 (GADM 4.1 ADM3, 四省 296 个三产品共同有效县)",
+ax.set_title('(a) County loss rates: CACD family vs. CLCD', fontsize=11)
+ax.text(0.0, -0.165, 'Data: CACD-v1, original CACD, and CLCD. 296 GADM counties, 2010–2020.',
         transform=ax.transAxes, fontsize=7, color='#333333', ha='left', va='top')
 
 # sub-panels: original 3 pairwise, shared limits
@@ -87,7 +86,7 @@ for k, (a, b) in enumerate(pairs):
     s.set_xlabel(PROD_ZH[a] + " (%)", fontsize=8.5); s.set_ylabel(PROD_ZH[b] + " (%)", fontsize=8.5)
     s.tick_params(labelsize=7.5)
     key = f"{a}|{b}"
-    s.set_title(f"({'bcd'[k]}) ρ={R[key]['spearman']:.3f}, top-10 重合 {T10[key]}", fontsize=8.8)
+    s.set_title(f"({'bcd'[k]}) ρ={R[key]['spearman']:.3f}, top-ten overlap {T10[key]}", fontsize=8.8)
 savefig_all(fig, f"{FIG}/e2_product_consistency_scatter_family")
 plt.close(fig)
 print("saved; top10 fam:", [names[i] for i in sorted(tF)], "clcd:", [names[i] for i in sorted(tC)], "shared:", [names[i] for i in iS])

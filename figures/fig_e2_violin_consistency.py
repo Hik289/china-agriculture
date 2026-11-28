@@ -1,4 +1,4 @@
-"""E2 补充: 四省耕地面积占比小提琴图(按产品/年份分面) + 产品两两一致性散点图(县域退出率)."""
+"""Plot cropland-area distributions and pairwise agreement in county loss rates."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -19,9 +19,9 @@ import geopandas as gpd
 
 PRODUCTS = {"CACDv1":{"cv":[1],"nd":3}, "CACDorig":{"cv":[1],"nd":255}, "CLCD":{"cv":[1],"nd":0}}
 PROD_ORDER = ["CACDv1","CACDorig","CLCD"]
-PROD_ZH = {"CACDv1":"CACD-v1","CACDorig":"CACD原版","CLCD":"CLCD"}
+PROD_ZH = {"CACDv1":"CACD-v1","CACDorig":'Original CACD',"CLCD":"CLCD"}
 PROV_ORDER = ["Hainan","Guangdong","Jiangxi","Guangxi"]
-PROV_ZH = {"Hainan":"海南","Guangdong":"广东","Jiangxi":"江西","Guangxi":"广西"}
+PROV_ZH = {"Hainan":'Hainan',"Guangdong":'Guangdong',"Jiangxi":'Jiangxi',"Guangxi":'Guangxi'}
 YEARS = [1990, 2020]
 
 BBOX = (104.3,18.0,118.6,30.2); RES=1/111.32
@@ -108,13 +108,13 @@ for ax, year in zip(axes, YEARS):
         xticklabels.append(PROV_ZH[prov])
         pos += 0.6
     ax.set_xticks(xticks); ax.set_xticklabels(xticklabels)
-    ax.set_title(f"{year}年", fontsize=10.5)
-    ax.set_ylabel("1km网格耕地占比 (%)")
+    ax.set_title(str(year), fontsize=10.5)
+    ax.set_ylabel('Cropland fraction per 1 km cell (%)')
 legend_elems = [plt.Rectangle((0,0),1,1, facecolor=C_PRODUCT[p], alpha=0.65, label=PROD_ZH[p]) for p in PROD_ORDER]
 for ax in axes:
     ax.legend(handles=legend_elems, loc='upper right', fontsize=8, frameon=True, framealpha=0.9)
-fig.suptitle("四省1km网格耕地占比分布 (按产品, 1990 vs 2020)", fontsize=11.5, y=1.02)
-fig.text(0.5, -0.02, "小提琴体为5th-95th百分位数据核函数估计(真实右偏分布,非截断伪造)；灰色细线延伸至99th百分位(长尾)；黑色粗/细横线=中位数/四分位(全量数据)",
+fig.suptitle('Cropland fractions by product and province (1990 and 2020)', fontsize=11.5, y=1.02)
+fig.text(0.5, -0.02, 'Violin density covers the 5th to 95th percentiles. Thin gray lines extend to the 99th percentile; black lines mark the full-data median and quartiles.',
          ha='center', fontsize=7.3, color='#555555')
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e2_cropland_fraction_violin")
@@ -150,12 +150,12 @@ for ax, (na, nb, ma, mb) in zip(axes, pairs):
     ax.scatter(xs, ys, s=7, alpha=0.3, color='#333333', edgecolor='none', zorder=3)
     ax.plot(shared_lims, shared_lims, color='#D55E00', lw=1.4, ls='--', label='y=x', zorder=4)
     corr = np.corrcoef(xs, ys)[0,1]
-    ax.set_xlabel(f"{PROD_ZH[na]} 县域退出率 (%)")
-    ax.set_ylabel(f"{PROD_ZH[nb]} 县域退出率 (%)")
+    ax.set_xlabel(f"{PROD_ZH[na]} county loss rate (%)")
+    ax.set_ylabel(f"{PROD_ZH[nb]} county loss rate (%)")
     ax.set_title(f"r={corr:.2f}", fontsize=9.5)
     ax.set_xlim(shared_lims); ax.set_ylim(shared_lims)
     ax.legend(fontsize=7.5, frameon=False, loc='upper left')
-fig.suptitle("产品两两一致性: 县域退出率散点 (2010-2020, 坐标轴统一比例)", fontsize=11.5, y=1.03)
+fig.suptitle('Pairwise agreement in county cropland loss rates (2010–2020, shared axis limits)', fontsize=11.5, y=1.03)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e2_product_consistency_scatter")
 plt.close(fig)

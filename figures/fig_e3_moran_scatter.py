@@ -1,4 +1,4 @@
-"""E3: Moran 散点图 (标准化县域退出率 vs 相邻区域加权平均, 四象限HH/HL/LH/LL). 用 county_loss_CACDv1.json + GADM 县边界(queen邻接)."""
+"""Plot standardized county cropland loss rates against their spatial lags."""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..")))
 import config as CFG  # noqa: E402  (all data paths come from GCD_DATA_DIR)
@@ -32,7 +32,7 @@ x = counties["loss_rate"].values
 z = (x - x.mean()) / x.std()
 wz = libpysal.weights.lag_spatial(W, z)
 
-PROV_ZH = {"Hainan":"海南", "Guangdong":"广东", "Jiangxi":"江西", "Guangxi":"广西"}
+PROV_ZH = {"Hainan":'Hainan', "Guangdong":'Guangdong', "Jiangxi":'Jiangxi', "Guangxi":'Guangxi'}
 
 fig, ax = plt.subplots(figsize=(5.4, 5.0))
 for prov in ["Hainan","Guangdong","Jiangxi","Guangxi"]:
@@ -48,11 +48,11 @@ ax.text(0.97, 0.97, 'HH', transform=ax.transAxes, ha='right', va='top', fontsize
 ax.text(0.03, 0.97, 'LH', transform=ax.transAxes, ha='left', va='top', fontsize=11, color='#888888', fontweight='bold')
 ax.text(0.03, 0.03, 'LL', transform=ax.transAxes, ha='left', va='bottom', fontsize=11, color='#888888', fontweight='bold')
 ax.text(0.97, 0.03, 'HL', transform=ax.transAxes, ha='right', va='bottom', fontsize=11, color='#888888', fontweight='bold')
-ax.set_xlabel("标准化县域退出率 (z)")
-ax.set_ylabel("相邻区域标准化退出率加权平均 (Wz)")
+ax.set_xlabel('Standardized county loss rate (z)')
+ax.set_ylabel('Spatial lag of the standardized loss rate (Wz)')
 ax.legend(loc='upper left', fontsize=8, frameon=True, framealpha=0.9, bbox_to_anchor=(0.02, 0.85))
 I = (z @ wz) / (z @ z)
-ax.set_title(f"Moran 散点图 (CACD-v1, 2010-2020 县域退出率, I={I:.3f})", fontsize=9.8)
+ax.set_title(f"Moran scatterplot (CACD-v1 county loss, 2010–2020, I={I:.3f})", fontsize=9.8)
 fig.tight_layout()
 savefig_all(fig, f"{OUT}/e3_moran_scatter")
 plt.close(fig)
