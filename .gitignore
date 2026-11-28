@@ -1,0 +1,24 @@
+# data (download separately, see README)
+data/
+*.tif
+*.npz
+*.npy
+*.gpkg
+# outputs
+figures/out/
+**/cache_v2/
+**/.cache/
+eval_out/
+*.log
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+# secrets
+.env
+.env.*
+!.env.example
+.DS_Store
